@@ -1,0 +1,1107 @@
+<title>Bourse des Skins</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Barlow+Semi+Condensed:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Disposition : état de la partie en haut, quatre onglets, marché en grille de cartes,
+   fiche détail qui monte du bas, bouton « Jour suivant » flottant. Un seul univers visuel, sombre. */
+:root {
+  --bg: #0C1128;
+  --panel: #141B3C;
+  --panel2: #1C2552;
+  --line: #2A3566;
+  --text: #EDF1FF;
+  --muted: #98A4D0;
+  --gold: #FFC93C;
+  --blue: #4F7DFF;
+  --up: #35E3A0;
+  --down: #FF6B87;
+  --font-display: 'Bungee', 'Impact', 'Arial Black', sans-serif;
+  --font-body: 'Barlow Semi Condensed', 'Barlow', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 400 16px/1.45 var(--font-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+h1, h2, h3, p, ol { margin: 0; }
+ol { padding-left: 1.2em; }
+button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; text-align: inherit; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.wrap { max-width: 1000px; margin: 0 auto; padding-block: 20px 110px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+.eyebrow { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(26px, 7.5vw, 40px); line-height: 1.05; letter-spacing: .01em; text-wrap: balance; }
+.status { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.stat { background: var(--panel); padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.stat .lab { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.stat .val { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 600; font-size: 17px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.stat .sub { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.coin { display: inline-block; width: .8em; height: .8em; border-radius: 50%; flex: none; background: radial-gradient(circle at 35% 35%, #FFE79A, var(--gold) 55%, #C98A00); }
+.up { color: var(--up); }
+.down { color: var(--down); }
+
+.tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 2px solid var(--line); }
+.tab { padding: 11px 2px; text-align: center; font-weight: 600; font-size: clamp(13px, 3.5vw, 15px); color: var(--muted); border-bottom: 3px solid transparent; margin-bottom: -2px; }
+.tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--gold); }
+
+section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+h2 { font-family: var(--font-display); font-weight: 400; font-size: 17px; letter-spacing: .02em; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+h2 small { font-family: var(--font-body); font-size: 13px; color: var(--muted); letter-spacing: 0; }
+.note { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+.note .lab { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
+.how { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; }
+.how summary { font-weight: 600; cursor: pointer; }
+.how ol { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; color: var(--muted); }
+.muted { color: var(--muted); }
+.empty { background: var(--panel); border: 1px dashed var(--line); border-radius: 8px; padding: 18px 16px; color: var(--muted); }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; font-size: 14px; font-weight: 500; color: var(--muted); background: var(--panel); }
+.chip[aria-pressed="true"] { color: var(--bg); background: var(--text); border-color: var(--text); }
+.chips + .chips { margin-top: -4px; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.card { display: flex; flex-direction: column; background: var(--panel); border-radius: 6px; overflow: hidden; min-width: 0; box-shadow: inset 0 0 0 1px var(--line); }
+.card:hover { box-shadow: inset 0 0 0 1px var(--rc); }
+.art { position: relative; display: block; aspect-ratio: 1 / 1; overflow: hidden; background: var(--panel2); background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--rc) 55%, #0C1128), #0C1128 88%); }
+.art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.art.noimg::after { content: attr(data-ini); position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-display); font-size: 28px; color: var(--rc); }
+.row .art.noimg::after, .pos .art.noimg::after, .sh-head .art.noimg::after { font-size: 16px; }
+.tag { position: absolute; left: 8px; top: 8px; background: var(--gold); color: #1A1400; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 2px 6px; border-radius: 3px; z-index: 1; }
+.own { position: absolute; right: 8px; top: 8px; background: rgba(12, 17, 40, .85); color: var(--text); font-family: var(--font-mono); font-size: 12px; font-weight: 600; padding: 2px 6px; border-radius: 3px; z-index: 1; }
+.cbody { display: flex; flex-direction: column; gap: 6px; padding: 10px; min-width: 0; border-top: 3px solid var(--rc); }
+.name { font-weight: 700; font-size: 16px; line-height: 1.2; overflow-wrap: anywhere; }
+.meta { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 13px; color: var(--muted); }
+.pill { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--rc); border: 1px solid var(--rc); border-radius: 3px; padding: 0 5px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.prow { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.price { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 600; font-size: 17px; display: inline-flex; align-items: center; gap: 6px; }
+.chg { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 13px; }
+.spark { display: block; width: 100%; height: 26px; }
+
+.list { display: flex; flex-direction: column; gap: 8px; }
+.row, .pos { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 12px; align-items: center; background: var(--panel); border-radius: 6px; padding: 8px 12px 8px 8px; box-shadow: inset 0 0 0 1px var(--line); width: 100%; }
+.row:hover, .pos:hover { box-shadow: inset 0 0 0 1px var(--rc, var(--line)); }
+.row .art, .pos .art { width: 52px; border-radius: 4px; }
+.row .mid, .pos .mid { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.row .end, .pos .end, .rank .end { text-align: right; display: flex; flex-direction: column; gap: 2px; align-items: flex-end; }
+.bar { display: block; height: 8px; border-radius: 4px; background: var(--panel2); overflow: hidden; }
+.bar > span { display: block; height: 100%; border-radius: 4px; }
+.hint { font-size: 13px; color: var(--muted); }
+.warn { color: var(--gold); }
+
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.tile { background: var(--panel); border-radius: 8px; padding: 10px 12px; box-shadow: inset 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 2px; }
+.tile .lab { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.tile .val { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 600; font-size: 19px; }
+.logrow { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.logrow:last-child { border-bottom: 0; }
+
+.rank { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; background: var(--panel); border-radius: 6px; padding: 10px 12px; box-shadow: inset 0 0 0 1px var(--line); }
+.rank.me { background: var(--panel2); box-shadow: inset 0 0 0 2px var(--gold); }
+.rank .n { font-family: var(--font-display); font-size: 18px; color: var(--muted); }
+.rank.me .n { color: var(--gold); }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: 13px; color: var(--muted); }
+.field input { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 9px 12px; max-width: 280px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 16px; border-radius: 6px; font-weight: 700; font-size: 16px; background: var(--panel2); box-shadow: inset 0 0 0 1px var(--line); }
+.btn.buy { background: var(--blue); color: #fff; box-shadow: none; }
+.btn.sell { background: var(--gold); color: #1A1400; box-shadow: none; }
+.btn.danger { background: var(--down); color: #2A0710; box-shadow: none; }
+.btn[disabled] { opacity: .4; cursor: not-allowed; }
+.btns { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.fab { position: fixed; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 5; background: var(--blue); color: #fff; font-weight: 700; font-size: 17px; padding: 14px 20px; border-radius: 999px; box-shadow: 0 6px 20px rgba(0, 0, 0, .45); display: inline-flex; align-items: center; gap: 8px; }
+.fab svg { width: 18px; height: 18px; }
+
+.sheet { position: fixed; inset: 0; z-index: 20; background: rgba(5, 8, 22, .72); display: flex; align-items: flex-end; justify-content: center; padding-top: env(safe-area-inset-top, 0px); }
+.panel { width: min(560px, 100%); max-height: calc(100% - 12px); overflow-y: auto; background: var(--panel); border-radius: 14px 14px 0 0; padding: 16px max(16px, env(safe-area-inset-left, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 14px; box-shadow: inset 0 3px 0 var(--rc); }
+.sh-head { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.sh-head .art { width: 64px; border-radius: 6px; }
+.sh-head h2 { font-size: 19px; line-height: 1.15; display: block; overflow-wrap: anywhere; }
+.sh-head .meta { justify-content: flex-start; margin-top: 6px; }
+.x { width: 40px; height: 40px; border-radius: 50%; background: var(--panel2); font-size: 18px; text-align: center; line-height: 40px; }
+.bigprice { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.bigprice .price { font-family: var(--font-display); font-size: 30px; font-weight: 400; }
+.chart { width: 100%; height: auto; display: block; }
+.ax { fill: var(--muted); font: 11px var(--font-mono); }
+.legend { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--gold); }
+.box { background: var(--bg); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; box-shadow: inset 0 0 0 1px var(--line); }
+.facts { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; font-size: 14px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.stepper { display: inline-flex; align-items: center; gap: 4px; }
+.stepper button { width: 40px; height: 40px; border-radius: 6px; background: var(--panel2); font-size: 20px; text-align: center; line-height: 40px; box-shadow: inset 0 0 0 1px var(--line); }
+.stepper output { min-width: 40px; text-align: center; font-family: var(--font-mono); font-weight: 600; font-size: 18px; }
+.trade { display: flex; flex-direction: column; gap: 10px; }
+.trade .line { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+.center { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding-block: 28px; }
+.spin { width: 36px; height: 36px; border-radius: 50%; border: 4px solid var(--line); border-top-color: var(--gold); animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.err { color: var(--down); font-family: var(--font-mono); font-size: 13px; overflow-wrap: anywhere; background: var(--bg); border-radius: 6px; padding: 10px 12px; box-shadow: inset 0 0 0 1px var(--line); width: 100%; }
+
+.toast { position: fixed; left: 50%; transform: translateX(-50%); top: calc(12px + env(safe-area-inset-top, 0px)); z-index: 30; background: var(--text); color: var(--bg); font-weight: 600; padding: 9px 16px; border-radius: 6px; max-width: calc(100% - 32px); text-align: center; box-shadow: 0 6px 20px rgba(0, 0, 0, .45); }
+footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+
+@media (min-width: 700px) {
+  .sheet { align-items: center; }
+  .panel { border-radius: 14px; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); }
+  .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation-duration: 3s !important; scroll-behavior: auto !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow">Marché simulé · vrais skins</p>
+    <h1>Bourse des Skins</h1>
+  </header>
+  <div class="status" id="status" aria-live="polite" hidden></div>
+  <nav class="tabs" role="tablist" aria-label="Sections" id="tabs" hidden></nav>
+  <main id="view"></main>
+  <footer>
+    <p>Site de fans, gratuit et non officiel. Les pièces sont fictives : aucun argent réel n'est en jeu. Les skins, leurs images et leur historique de boutique viennent de Fortnite-API.com.</p>
+    <p>Portions of the materials used are trademarks and/or copyrighted works of Epic Games, Inc. All rights reserved by Epic. This material is not official and is not endorsed by Epic.</p>
+  </footer>
+</div>
+
+<button class="fab" id="next" type="button" aria-label="Passer au jour suivant" hidden>
+  Jour suivant
+  <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M7 4 L14 10 L7 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</button>
+<div class="sheet" id="sheet" hidden></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+/* Moteur de la Bourse des Skins, version vraies données.
+   Les jours <= 0 reposent sur l'historique réel de chaque skin (le jour 0 est aujourd'hui).
+   Les jours > 0 sont simulés à partir du rythme de retour propre à chaque skin.
+   Tout est déterministe pour une liste de skins donnée. */
+const Engine = (function () {
+  'use strict';
+
+  const START_CASH = 10000;
+  const SPREAD = 0.03;       // frais de marché à la vente
+  const IMPACT = 0.02;       // effet d'un achat / d'une vente sur le cours, par exemplaire
+  const MAX_HOLD = 10;
+  const MIN_SHOP = 1;
+  const MAX_SHOP = 6;
+  const P_STAY = 0.4;        // chance qu'un skin déjà en boutique y reste un jour de plus
+
+  function rnd(s, a, b) {
+    let t = (Math.imul(s | 0, 0x9E3779B1) + Math.imul(a | 0, 0x85EBCA77) + Math.imul(b | 0, 0xC2B2AE3D)) >>> 0;
+    t = (t + 0x6D2B79F5) >>> 0;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  function hashStr(s) {
+    let h = 2166136261 >>> 0;
+    for (let k = 0; k < s.length; k++) { h ^= s.charCodeAt(k); h = Math.imul(h, 16777619) >>> 0; }
+    return h;
+  }
+
+  let U = [];
+  let N = 0;
+  let past = new Map();
+  let fut = [];
+
+  function setUniverse(list) {
+    U = list.map(function (s) {
+      const o = Object.assign({}, s);
+      o.seed = hashStr(String(s.id));
+      o.T = Math.max(4, o.T || 30);
+      const set = new Set(s.hist || []);
+      if (s.in0) set.add(0);
+      o.hset = set;
+      o.hsorted = Array.from(set).sort(function (a, b) { return a - b; });
+      o.mult = 0.92 + rnd(6, o.seed, 0) * 0.16;
+      return o;
+    });
+    N = U.length;
+    past = new Map();
+    fut = [];
+  }
+
+  function lastShopDay(sk, d) {
+    const a = sk.hsorted;
+    let lo = 0, hi = a.length - 1, res = -1;
+    while (lo <= hi) {
+      const m = (lo + hi) >> 1;
+      if (a[m] <= d) { res = m; lo = m + 1; } else hi = m - 1;
+    }
+    return res < 0 ? null : a[res];
+  }
+  function absAt(sk, d) {
+    if (!sk.hset.size) return Math.max(1, (sk.abs0 || 1) + d);   // historique inconnu : durée estimée
+    const l = lastShopDay(sk, d);
+    return l === null ? Math.round(sk.T) : d - l;
+  }
+
+  function hazard(i, a) {
+    const T = U[i].T;
+    return Math.min(0.6, (2 * a) / (T * T));
+  }
+  function returnProb(i, a, days) {
+    days = days || 7;
+    let stay = 1;
+    for (let k = 1; k <= days; k++) stay *= 1 - hazard(i, a + k);
+    return 1 - stay;
+  }
+
+  function basePrice(i, a, d) {
+    const sk = U[i];
+    const Ts = Math.min(Math.max(sk.T, 10), 40);
+    const trend = 0.93 + 0.34 * (1 - Math.exp(-a / (1.5 * Ts)));
+    const depth = 0.06 + 0.2 * rnd(7, sk.seed, d - a);
+    const shock = 1 - depth * Math.exp(-a / 3);
+    const noise = 1 + (rnd(2, sk.seed, d) - 0.5) * 0.09;
+    return sk.price0 * sk.mult * trend * shock * noise;
+  }
+
+  function pastDay(d) {
+    let r = past.get(d);
+    if (r) return r;
+    const shop = new Array(N), abs = new Array(N), base = new Array(N);
+    for (let i = 0; i < N; i++) {
+      const sk = U[i];
+      shop[i] = sk.hset.has(d);
+      abs[i] = shop[i] ? 0 : absAt(sk, d);
+      base[i] = basePrice(i, abs[i], d);
+    }
+    r = { shop: shop, abs: abs, base: base };
+    past.set(d, r);
+    return r;
+  }
+
+  function genFut(d) {
+    const prev = d === 1 ? pastDay(0) : fut[d - 2];
+    const shop = new Array(N), hz = new Array(N), abs = new Array(N), base = new Array(N);
+    let i;
+    for (i = 0; i < N; i++) {
+      const sk = U[i];
+      if (prev.shop[i]) {
+        hz[i] = hazard(i, 1);
+        shop[i] = rnd(8, sk.seed, d) < P_STAY;
+      } else {
+        hz[i] = hazard(i, prev.abs[i] + 1);
+        shop[i] = rnd(1, sk.seed, d) < hz[i];
+      }
+    }
+    let count = shop.filter(Boolean).length;
+    if (count < MIN_SHOP) {
+      const cands = [];
+      for (i = 0; i < N; i++) if (!shop[i]) cands.push(i);
+      cands.sort(function (x, y) { return (hz[y] - hz[x]) || (rnd(5, U[x].seed, d) - rnd(5, U[y].seed, d)); });
+      for (let k = 0; count < MIN_SHOP && k < cands.length; k++) { shop[cands[k]] = true; count++; }
+    }
+    if (count > MAX_SHOP) {
+      const ins = [];
+      for (i = 0; i < N; i++) if (shop[i]) ins.push(i);
+      ins.sort(function (x, y) { return hz[x] - hz[y]; });
+      for (let k = 0; count > MAX_SHOP; k++) { shop[ins[k]] = false; count--; }
+    }
+    for (i = 0; i < N; i++) {
+      abs[i] = shop[i] ? 0 : (prev.shop[i] ? 1 : prev.abs[i] + 1);
+      base[i] = basePrice(i, abs[i], d);
+    }
+    fut[d - 1] = { shop: shop, abs: abs, base: base };
+  }
+
+  function W(d) {
+    if (d <= 0) return pastDay(d);
+    while (fut.length < d) genFut(fut.length + 1);
+    return fut[d - 1];
+  }
+
+  function price(d, i, demand) { return Math.round(W(d).base[i] * (1 + (demand || 0))); }
+  function sellUnit(p) { return Math.round(p * (1 - SPREAD)); }
+  function quoteBuy(p, q) {
+    let tot = 0;
+    for (let k = 0; k < q; k++) tot += Math.round(p * (1 + IMPACT * k));
+    return tot;
+  }
+  function quoteSell(p, q) {
+    let tot = 0;
+    for (let k = 0; k < q; k++) tot += Math.round(p * (1 - IMPACT * k) * (1 - SPREAD));
+    return tot;
+  }
+
+  function newState(uni, day0) {
+    setUniverse(uni);
+    return {
+      v: 2, day0: day0, uni: uni, day: 0, start: 0, cash: START_CASH, hold: {}, demand: {},
+      hist: [{ day: 0, v: START_CASH }], log: [], pseudo: 'Toi', note: ''
+    };
+  }
+  function dem(st, i) { return st.demand[i] || 0; }
+  function netWorth(st) {
+    let tot = st.cash;
+    for (const k in st.hold) {
+      const i = +k;
+      tot += st.hold[k].q * sellUnit(price(st.day, i, dem(st, i)));
+    }
+    return tot;
+  }
+  function addLog(st, type, i, q, amount) {
+    st.log.unshift({ day: st.day, type: type, i: i, q: q, amount: amount });
+    if (st.log.length > 30) st.log.length = 30;
+  }
+  function buy(st, i, q) {
+    const p = price(st.day, i, dem(st, i));
+    const have = st.hold[i] ? st.hold[i].q : 0;
+    if (q < 1) return { ok: false, msg: 'Choisis au moins 1 exemplaire.' };
+    if (have + q > MAX_HOLD) return { ok: false, msg: 'Limite de ' + MAX_HOLD + ' exemplaires par skin.' };
+    const cost = quoteBuy(p, q);
+    if (cost > st.cash) return { ok: false, msg: 'Pas assez de pièces.' };
+    st.cash -= cost;
+    const h = st.hold[i] || (st.hold[i] = { q: 0, cost: 0 });
+    h.q += q; h.cost += cost;
+    st.demand[i] = Math.min(0.5, dem(st, i) + IMPACT * q);
+    addLog(st, 'achat', i, q, cost);
+    return { ok: true, amount: cost };
+  }
+  function sell(st, i, q) {
+    const h = st.hold[i];
+    if (!h || h.q < 1) return { ok: false, msg: "Tu n'en as pas." };
+    if (q < 1) return { ok: false, msg: 'Choisis au moins 1 exemplaire.' };
+    if (q > h.q) return { ok: false, msg: 'Tu en as seulement ' + h.q + '.' };
+    const p = price(st.day, i, dem(st, i));
+    const gain = quoteSell(p, q);
+    const costShare = h.cost * (q / h.q);
+    st.cash += gain;
+    h.q -= q; h.cost -= costShare;
+    if (h.q === 0) delete st.hold[i];
+    st.demand[i] = Math.max(-0.4, dem(st, i) - IMPACT * q);
+    addLog(st, 'vente', i, q, gain);
+    return { ok: true, amount: gain, profit: gain - costShare };
+  }
+  function nextDay(st) {
+    const before = netWorth(st);
+    st.day += 1;
+    W(st.day);
+    for (const k in st.demand) {
+      st.demand[k] *= 0.8;
+      if (Math.abs(st.demand[k]) < 0.001) delete st.demand[k];
+    }
+    const now = netWorth(st);
+    st.hist.push({ day: st.day, v: now });
+    const w = W(st.day), returned = [];
+    for (const k in st.hold) if (w.shop[+k]) returned.push(+k);
+    return { before: before, now: now, returned: returned };
+  }
+
+  const BOTS = [
+    { name: 'Zephyr_Fox', mu: 0.020, sg: 0.05 },
+    { name: 'LamaTurbo', mu: 0.009, sg: 0.02 },
+    { name: 'Nova_16', mu: 0.013, sg: 0.06 },
+    { name: 'ChefSpatule', mu: 0.001, sg: 0.03 },
+    { name: 'ToxicPomme', mu: -0.002, sg: 0.07 }
+  ];
+  function botValue(bi, day, start) {
+    const b = BOTS[bi];
+    let v = START_CASH;
+    for (let d = start + 1; d <= day; d++) v *= 1 + b.mu + b.sg * (rnd(4, bi, d) * 2 - 1);
+    return Math.round(v);
+  }
+
+  return {
+    START_CASH: START_CASH, SPREAD: SPREAD, IMPACT: IMPACT, MAX_HOLD: MAX_HOLD,
+    setUniverse: setUniverse, skins: function () { return U; }, count: function () { return N; },
+    hazard: hazard, returnProb: returnProb, W: W, price: price, sellUnit: sellUnit,
+    quoteBuy: quoteBuy, quoteSell: quoteSell, newState: newState, buy: buy, sell: sell,
+    nextDay: nextDay, netWorth: netWorth, BOTS: BOTS, botValue: botValue
+  };
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = Engine;
+
+</script>
+<script>
+/* Chargement des données Fortnite-API.com et choix des skins du marché.
+   Le schéma des réponses n'a pas pu être vérifié depuis l'environnement de développement :
+   chaque champ est lu de façon défensive, et l'absence de shopHistory est gérée (durées estimées). */
+const Data = (function () {
+  'use strict';
+
+  const API = 'https://fortnite-api.com/v2';
+  const DEF_PRICE = { commun: 800, peu: 800, rare: 1200, epique: 1500, legendaire: 2000, mythique: 2000, serie: 1500 };
+  const DEF_T = { commun: 12, peu: 14, rare: 25, epique: 40, legendaire: 70, mythique: 90, serie: 60 };
+  const RANK = { mythique: 6, legendaire: 5, serie: 4, epique: 3, rare: 2, peu: 1, commun: 0 };
+  const QUOTA = { legendaire: 14, epique: 16, rare: 12, peu: 8, serie: 12 };
+  const SHOP_CAP = 8;
+
+  function dayNum(s) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ''));
+    return m ? Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5) : null;
+  }
+  function hashStr(s) {
+    let h = 2166136261 >>> 0;
+    for (let k = 0; k < s.length; k++) { h ^= s.charCodeAt(k); h = Math.imul(h, 16777619) >>> 0; }
+    return h;
+  }
+  function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
+
+  const RCOL = { commun: '#9AAACF', peu: '#5FBF5B', rare: '#3CB4F2', epique: '#B866FF', legendaire: '#FFA630', mythique: '#F7C948', serie: '#2FD0C9' };
+  const SERIES_COL = [['marvel', '#ED3B3B'], ['dcu', '#5B93E0'], ['dc', '#5B93E0'], ['star', '#F2D400'], ['columbus', '#F2D400'],
+    ['shadow', '#8C97AB'], ['slurp', '#27F5CA'], ['frozen', '#8FD3FF'], ['lava', '#FF7A18'], ['platform', '#A06EE0'],
+    ['cube', '#D440FF'], ['creator', '#2FD0C9'], ['icon', '#2FD0C9']];
+
+  function rarityOf(c) {
+    const ser = c.series && (c.series.backendValue || c.series.value) ? String(c.series.backendValue || c.series.value) : '';
+    let rb = c.rarity && (c.rarity.backendValue || c.rarity.value) ? String(c.rarity.backendValue || c.rarity.value) : '';
+    rb = rb.split('::').pop().toLowerCase();
+    let key = 'commun';
+    if (ser) key = 'serie';
+    else if (rb.indexOf('legendary') >= 0) key = 'legendaire';
+    else if (rb.indexOf('epic') >= 0) key = 'epique';
+    else if (rb.indexOf('uncommon') >= 0) key = 'peu';
+    else if (rb.indexOf('rare') >= 0) key = 'rare';
+    else if (rb.indexOf('mythic') >= 0 || rb.indexOf('transcendent') >= 0) key = 'mythique';
+    let col = RCOL[key];
+    if (key === 'serie') {
+      const low = ser.toLowerCase();
+      for (let k = 0; k < SERIES_COL.length; k++) if (low.indexOf(SERIES_COL[k][0]) >= 0) { col = SERIES_COL[k][1]; break; }
+    }
+    let lab;
+    if (key === 'serie') lab = (c.series && c.series.value) || 'Série';
+    else lab = (c.rarity && (c.rarity.displayValue || c.rarity.value)) || key;
+    return { r: key, col: col, lab: String(lab) };
+  }
+
+  function isOutfit(c) {
+    if (!c || !c.id || !c.name) return false;
+    const t = c.type;
+    if (!t) return true;   // type absent : on garde, la requête filtre déjà
+    return t.value === 'outfit' || t.backendValue === 'AthenaCharacter';
+  }
+
+  function runStats(dates) {
+    const runs = [];
+    dates.forEach(function (d) {
+      const last = runs[runs.length - 1];
+      if (last && d - last.end <= 1) last.end = d; else runs.push({ start: d, end: d });
+    });
+    const gaps = [];
+    for (let k = 1; k < runs.length; k++) gaps.push(runs[k].start - runs[k - 1].end - 1);
+    const mean = gaps.length ? gaps.reduce(function (a, b) { return a + b; }, 0) / gaps.length : null;
+    return { n: runs.length, lastEnd: runs.length ? runs[runs.length - 1].end : null, meanAbs: mean };
+  }
+
+  function toRecord(c, day0, inShop, officialPrice) {
+    const rar = rarityOf(c);
+    const img = c.images && (c.images.icon || c.images.smallIcon || c.images.featured) || null;
+    let dates = Array.isArray(c.shopHistory) ? c.shopHistory.map(dayNum).filter(function (x) { return x !== null && x <= day0; }) : [];
+    dates = Array.from(new Set(dates)).sort(function (a, b) { return a - b; });
+    const st = runStats(dates);
+    const in0 = !!inShop || st.lastEnd === day0;
+    const est = !(st.n >= 2 && st.meanAbs !== null);
+    const T = est ? DEF_T[rar.r] : clamp(st.meanAbs / 0.886, 4, 250);
+    let abs0 = 0;
+    if (!in0) {
+      if (st.lastEnd !== null) abs0 = day0 - st.lastEnd;
+      else abs0 = Math.max(1, Math.round(T * (0.4 + 0.8 * (hashStr(String(c.id)) % 1000) / 1000)));
+    }
+    const rel = dates.map(function (d) { return d - day0; });
+    return {
+      id: String(c.id), name: String(c.name), r: rar.r, lab: rar.lab, col: rar.col, img: img,
+      intro: c.introduction && c.introduction.text ? String(c.introduction.text) : null,
+      set: c.set && c.set.value ? String(c.set.value) : null,
+      price0: officialPrice > 0 ? officialPrice : DEF_PRICE[rar.r],
+      official: officialPrice > 0 ? officialPrice : null,
+      hist: rel, n: st.n, mabs: st.meanAbs === null ? null : Math.round(st.meanAbs),
+      last: st.lastEnd === null ? null : st.lastEnd - day0,
+      T: T, est: est, abs0: abs0, in0: in0
+    };
+  }
+
+  /* boutique : accepte le format actuel (entries[].brItems) et l'ancien (featured/daily) */
+  function parseShop(json) {
+    const d = json && json.data;
+    if (!d) throw new Error('réponse de la boutique inattendue');
+    let entries = Array.isArray(d.entries) ? d.entries.slice() : [];
+    ['featured', 'daily', 'specialFeatured', 'specialDaily'].forEach(function (k) {
+      if (d[k] && Array.isArray(d[k].entries)) entries = entries.concat(d[k].entries);
+    });
+    const items = [];
+    entries.forEach(function (e) {
+      const list = e.brItems || e.items || [];
+      const solo = list.length === 1;
+      list.forEach(function (c) {
+        if (isOutfit(c)) items.push({ c: c, price: solo ? (e.finalPrice || e.regularPrice || 0) : 0 });
+      });
+    });
+    return { day0: dayNum(d.date) || Math.floor(Date.now() / 864e5), items: items };
+  }
+
+  function buildUniverse(shop, catalogue, today) {
+    const day0 = shop ? shop.day0 : today;
+    const chosen = new Map();
+    const shopIds = new Set();
+
+    if (shop) {
+      const recs = [];
+      const seen = new Set();
+      shop.items.forEach(function (it) {
+        if (seen.has(it.c.id)) return;
+        seen.add(it.c.id);
+        shopIds.add(String(it.c.id));
+        recs.push(toRecord(it.c, day0, true, it.price));
+      });
+      recs.sort(function (a, b) { return (RANK[b.r] - RANK[a.r]) || (a.name < b.name ? -1 : 1); });
+      recs.slice(0, SHOP_CAP).forEach(function (r) { chosen.set(r.id, r); });
+    }
+
+    const pool = [];
+    catalogue.forEach(function (c) {
+      if (!isOutfit(c) || chosen.has(String(c.id))) return;
+      const rec = toRecord(c, day0, shopIds.has(String(c.id)), 0);
+      if (!rec.img) return;
+      pool.push(rec);
+    });
+
+    const good = pool.filter(function (r) {
+      return !r.est && !r.in0 && r.n >= 3 && r.T >= 8 && r.T <= 250 && r.last !== null && r.last > -1000;
+    });
+    const byHash = function (a, b) { return (hashStr(a.id) - hashStr(b.id)) || (a.id < b.id ? -1 : 1); };
+    const picked = new Set();
+    let leftover = 0;
+    Object.keys(QUOTA).forEach(function (rk) {
+      const cand = good.filter(function (r) { return r.r === rk; }).sort(byHash);
+      const take = cand.slice(0, QUOTA[rk]);
+      take.forEach(function (r) { picked.add(r.id); chosen.set(r.id, r); });
+      leftover += QUOTA[rk] - take.length;
+    });
+    if (leftover > 0) {
+      good.filter(function (r) { return !picked.has(r.id) && QUOTA[r.r]; }).sort(byHash).slice(0, leftover)
+        .forEach(function (r) { picked.add(r.id); chosen.set(r.id, r); });
+    }
+    let limited = false;
+    if (chosen.size < 30) {
+      // historique indisponible ou trop pauvre : on complète avec des skins aux durées estimées
+      limited = true;
+      pool.filter(function (r) { return !chosen.has(r.id) && !r.in0; }).sort(byHash).slice(0, 60 - chosen.size)
+        .forEach(function (r) { chosen.set(r.id, r); });
+    }
+    const uni = Array.from(chosen.values()).sort(function (a, b) {
+      return (b.in0 - a.in0) || (RANK[b.r] - RANK[a.r]) || (a.name < b.name ? -1 : 1);
+    });
+    return { uni: uni, day0: day0, limited: limited, estimated: uni.filter(function (r) { return r.est; }).length };
+  }
+
+  function getJSON(url, ms) {
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = setTimeout(function () { if (ctl) ctl.abort(); }, ms || 45000);
+    return fetch(url, ctl ? { signal: ctl.signal } : undefined).then(function (r) {
+      clearTimeout(timer);
+      if (!r.ok) throw new Error('HTTP ' + r.status + ' sur ' + url.replace(/\?.*$/, '').replace(API, ''));
+      return r.json();
+    }, function (e) {
+      clearTimeout(timer);
+      throw new Error((e && e.name === 'AbortError' ? 'délai dépassé' : (e && e.message) || 'réseau') + ' (' + url.replace(/\?.*$/, '').replace(API, '') + ')');
+    });
+  }
+
+  function load(progress) {
+    progress = progress || function () {};
+    progress('Chargement de la boutique du jour…');
+    const shopP = getJSON(API + '/shop?language=fr', 30000)
+      .catch(function () { return getJSON(API + '/shop/br?language=fr', 30000); })
+      .then(parseShop)
+      .catch(function (e) { return { error: e }; });
+    return shopP.then(function (shop) {
+      progress('Chargement du catalogue des skins (cela peut prendre quelques secondes)…');
+      return getJSON(API + '/cosmetics/br/search/all?language=fr&type=outfit', 90000)
+        .then(function (j) {
+          if (!j || !Array.isArray(j.data) || !j.data.length) throw new Error('catalogue vide');
+          return j.data;
+        })
+        .catch(function (e1) {
+          progress('Nouvel essai du catalogue…');
+          return getJSON(API + '/cosmetics/br?language=fr', 120000).then(function (j) {
+            if (!j || !Array.isArray(j.data) || !j.data.length) throw new Error('catalogue vide');
+            return j.data;
+          }).catch(function (e2) { throw new Error(e1.message + ' / ' + e2.message); });
+        })
+        .then(function (cat) {
+          progress('Choix des skins du marché…');
+          const res = buildUniverse(shop.error ? null : shop, cat, Math.floor(Date.now() / 864e5));
+          res.shopError = shop.error ? String(shop.error.message || shop.error) : null;
+          if (res.uni.length < 10) throw new Error('trop peu de skins exploitables (' + res.uni.length + ')');
+          return res;
+        });
+    });
+  }
+
+  return { dayNum: dayNum, rarityOf: rarityOf, toRecord: toRecord, parseShop: parseShop, buildUniverse: buildUniverse, load: load, API: API };
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = Data;
+
+</script>
+<script>
+(function () {
+  'use strict';
+  var E = Engine;
+  var KEY = 'bourse-des-skins-v2';
+  var TABS = [['boutique', 'Boutique'], ['radar', 'Radar'], ['portefeuille', 'Portefeuille'], ['classement', 'Classement']];
+  var nf = new Intl.NumberFormat('fr-FR');
+  var dfShort = new Intl.DateTimeFormat('fr-BE', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  var dfLong = new Intl.DateTimeFormat('fr-BE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+  function $(s) { return document.querySelector(s); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function fmt(n) { return nf.format(Math.round(n)); }
+  function pct(x) {
+    var r = Math.round(x * 1000) / 10;
+    if (r === 0) return '0,0 %';
+    return (r > 0 ? '+' : '−') + Math.abs(r).toFixed(1).replace('.', ',') + ' %';
+  }
+  function cls(x) { return Math.round(x * 1000) === 0 ? 'muted' : (x > 0 ? 'up' : 'down'); }
+  function arrow(x) { return Math.round(x * 1000) === 0 ? '' : (x > 0 ? '▲ ' : '▼ '); }
+  function ini(name) {
+    var w = String(name).split(/\s+/).filter(Boolean);
+    return ((w[0] || '?')[0] + (w[1] ? w[1][0] : '')).toUpperCase();
+  }
+
+  /* ---------- état de la partie ---------- */
+  var st = null;
+  var phase = 'loading';       // loading | error | play
+  var loadMsg = 'Chargement…';
+  var errInfo = '';
+  var ui = { tab: 'boutique', filter: 'tous', sort: 'cours', sheet: null, qty: 1, confirmReset: false };
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) {
+        var o = JSON.parse(raw);
+        if (o && o.v === 2 && Array.isArray(o.uni) && o.uni.length && o.hold && o.demand && Array.isArray(o.hist) && Array.isArray(o.log)) return o;
+      }
+    } catch (e) { /* stockage indisponible */ }
+    return null;
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* ignoré */ } }
+
+  function newGame() {
+    phase = 'loading';
+    loadMsg = 'Chargement de la boutique du jour…';
+    renderAll();
+    Data.load(function (m) { loadMsg = m; renderLoading(); }).then(function (res) {
+      var pseudo = st && st.pseudo;
+      st = E.newState(res.uni, res.day0);
+      if (pseudo) st.pseudo = pseudo;
+      var inShop = res.uni.filter(function (u) { return u.in0; }).length;
+      st.note = 'Bienvenue ! Aujourd\'hui, c\'est la vraie boutique (' + inShop + ' skins du marché à la une). ' +
+        'Tu as ' + fmt(E.START_CASH) + ' pièces fictives. Achète des skins, passe au jour suivant, puis revends-les plus cher. Les jours suivants sont simulés d\'après l\'historique réel de chaque skin.';
+      if (res.limited) st.note += ' L\'historique de boutique était incomplet : certaines durées sont estimées.';
+      ui.tab = 'boutique'; ui.sheet = null; ui.confirmReset = false;
+      save();
+      phase = 'play';
+      renderAll();
+    }).catch(function (e) {
+      phase = 'error';
+      errInfo = String(e && e.message ? e.message : e);
+      renderAll();
+    });
+  }
+
+  /* ---------- aides de lecture ---------- */
+  function SK() { return E.skins(); }
+  function dateOf(rel) { return new Date((st.day0 + rel) * 864e5); }
+  function price(i) { return E.price(st.day, i, st.demand[i] || 0); }
+  function yesterday(i) { return E.W(st.day - 1).base[i]; }
+  function change(i) { return price(i) / yesterday(i) - 1; }
+  function series(i, n) {
+    var out = [];
+    for (var d = st.day - n + 1; d <= st.day; d++) out.push(E.W(d).base[i]);
+    out[out.length - 1] = price(i);
+    return out;
+  }
+  function owned(i) { return st.hold[i] ? st.hold[i].q : 0; }
+
+  function art(i, extra) {
+    var sk = SK()[i];
+    var img = sk.img ? '<img src="' + esc(sk.img) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '';
+    return '<span class="art' + (sk.img ? '' : ' noimg') + '" data-ini="' + esc(ini(sk.name)) + '" style="--rc:' + sk.col + '">' + img + (extra || '') + '</span>';
+  }
+  /* une image qui ne charge pas laisse la pastille aux initiales */
+  document.addEventListener('error', function (e) {
+    var t = e.target;
+    if (t && t.tagName === 'IMG' && t.parentNode && t.parentNode.classList && t.parentNode.classList.contains('art')) {
+      t.parentNode.classList.add('noimg');
+      t.parentNode.removeChild(t);
+    }
+  }, true);
+
+  /* ---------- graphiques ---------- */
+  function spark(vals) {
+    var W = 100, H = 26, mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals), rng = (mx - mn) || 1;
+    var d = vals.map(function (v, k) {
+      return (k ? 'L' : 'M') + ((k / (vals.length - 1)) * W).toFixed(1) + ' ' + (H - 2 - ((v - mn) / rng) * (H - 4)).toFixed(1);
+    }).join(' ');
+    var col = vals[vals.length - 1] >= vals[0] ? 'var(--up)' : 'var(--down)';
+    return '<svg class="spark" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>';
+  }
+  function niceTicks(min, max, n) {
+    var span = (max - min) || 1, raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), norm = raw / mag;
+    var step = (norm < 1.5 ? 1 : norm < 3 ? 2 : norm < 7 ? 5 : 10) * mag;
+    var lo = Math.floor(min / step) * step, hi = Math.ceil(max / step) * step, ticks = [];
+    for (var v = lo; v <= hi + step * 1e-6; v += step) ticks.push(v);
+    return { lo: lo, hi: hi, ticks: ticks };
+  }
+  function chart(o) {
+    var vals = o.vals, W = 360, H = 180, m = { l: 48, r: 12, t: 12, b: 30 };
+    var mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals);
+    if (o.ref) { mn = Math.min(mn, o.ref.v); mx = Math.max(mx, o.ref.v); }
+    var t = niceTicks(mn, mx, 4);
+    function X(k) { return m.l + (vals.length === 1 ? 0 : k / (vals.length - 1)) * (W - m.l - m.r); }
+    function Y(v) { return m.t + (1 - (v - t.lo) / (t.hi - t.lo)) * (H - m.t - m.b); }
+    var s = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.label) + '">';
+    t.ticks.forEach(function (v) {
+      s += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '" stroke="var(--line)" stroke-width="1"/>' +
+        '<text class="ax" x="' + (m.l - 6) + '" y="' + (Y(v) + 4).toFixed(1) + '" text-anchor="end">' + fmt(v) + '</text>';
+    });
+    var up = vals[vals.length - 1] >= vals[0], col = up ? 'var(--up)' : 'var(--down)';
+    var line = vals.map(function (v, k) { return (k ? 'L' : 'M') + X(k).toFixed(1) + ' ' + Y(v).toFixed(1); }).join(' ');
+    if (vals.length > 1) {
+      s += '<path d="' + line + ' L' + X(vals.length - 1).toFixed(1) + ' ' + Y(t.lo).toFixed(1) + ' L' + X(0).toFixed(1) + ' ' + Y(t.lo).toFixed(1) + ' Z" fill="' + col + '" opacity=".12"/>';
+    }
+    if (o.ref) {
+      s += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + Y(o.ref.v).toFixed(1) + '" y2="' + Y(o.ref.v).toFixed(1) + '" stroke="var(--gold)" stroke-width="1.5" stroke-dasharray="5 4"/>';
+    }
+    if (vals.length > 1) s += '<path d="' + line + '" fill="none" stroke="' + col + '" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>';
+    (o.marks || []).forEach(function (k) {
+      s += '<circle cx="' + X(k).toFixed(1) + '" cy="' + Y(t.lo).toFixed(1) + '" r="4" fill="var(--gold)" stroke="var(--panel)" stroke-width="1.5"/>';
+    });
+    var lx = X(vals.length - 1), ly = Y(vals[vals.length - 1]);
+    s += '<circle cx="' + lx.toFixed(1) + '" cy="' + ly.toFixed(1) + '" r="4.5" fill="' + col + '" stroke="var(--panel)" stroke-width="2"/>';
+    var n = vals.length, mid = Math.floor((n - 1) / 2);
+    [[0, 'start'], [mid, 'middle'], [n - 1, 'end']].forEach(function (p) {
+      if (n === 1 && p[0] !== 0) return;
+      s += '<text class="ax" x="' + X(p[0]).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="' + p[1] + '">' + dfShort.format(dateOf(o.x0 + p[0])) + '</text>';
+    });
+    return s + '</svg>';
+  }
+
+  /* ---------- cartes ---------- */
+  function card(i) {
+    var sk = SK()[i], w = E.W(st.day), inShop = w.shop[i], c = change(i), q = owned(i);
+    var extra = (inShop ? '<span class="tag">En boutique</span>' : '') + (q ? '<span class="own">×' + q + '</span>' : '');
+    return '<button class="card" style="--rc:' + sk.col + '" type="button" data-skin="' + i + '" aria-label="' + esc(sk.name) + ', ' + esc(sk.lab) + ', cours ' + fmt(price(i)) + '">' +
+      art(i, extra) +
+      '<span class="cbody"><span class="name">' + esc(sk.name) + '</span>' +
+      '<span class="meta"><span class="pill">' + esc(sk.lab) + '</span><span>' + (inShop ? 'à la une' : 'absent ' + w.abs[i] + ' j') + '</span></span>' +
+      '<span class="prow"><span class="price"><i class="coin"></i>' + fmt(price(i)) + '</span><span class="chg ' + cls(c) + '">' + arrow(c) + pct(c) + '</span></span>' +
+      spark(series(i, 15)) + '</span></button>';
+  }
+
+  /* ---------- vues ---------- */
+  function viewBoutique() {
+    var w = E.W(st.day), shop = [], rest = [], i, N = E.count();
+    for (i = 0; i < N; i++) (w.shop[i] ? shop : rest).push(i);
+    if (ui.filter !== 'tous') rest = rest.filter(function (k) { return SK()[k].r === ui.filter; });
+    rest.sort(function (a, b) {
+      if (ui.sort === 'variation') return change(b) - change(a);
+      if (ui.sort === 'absence') return w.abs[b] - w.abs[a];
+      return price(b) - price(a);
+    });
+    var fl = [['tous', 'Tous'], ['commun', 'Commun'], ['peu', 'Peu commun'], ['rare', 'Rare'], ['epique', 'Épique'], ['legendaire', 'Légendaire'], ['serie', 'Séries']];
+    var present = {};
+    SK().forEach(function (s) { present[s.r] = true; });
+    fl = fl.filter(function (f) { return f[0] === 'tous' || present[f[0]]; });
+    var so = [['cours', 'Cours'], ['variation', 'Variation'], ['absence', 'Absence']];
+    var fresh0 = st.day === 0 && !st.log.length;
+    var stale = Math.floor(Date.now() / 864e5) - st.day0;
+    return '<section>' +
+      '<div class="note"><span class="lab">Résumé du jour</span><p>' + esc(st.note) + '</p></div>' +
+      (stale >= 1 ? '<p class="hint warn">La vraie boutique a changé depuis le début de ta partie (il y a ' + stale + ' j). Va dans Classement pour recommencer avec celle d\'aujourd\'hui.</p>' : '') +
+      '<details class="how"' + (fresh0 ? ' open' : '') + '><summary>Comment jouer ?</summary><ol>' +
+      '<li>Chaque jour, la boutique change. Quand un skin y revient, son cours chute.</li>' +
+      '<li>Un skin absent depuis longtemps devient plus rare, son cours monte.</li>' +
+      '<li>Achète bas, revends haut. Le Radar te dit quels skins vont bientôt revenir.</li>' +
+      '<li>Frais de marché de 3 % à la vente, 10 exemplaires maximum par skin.</li></ol></details>' +
+      '<h2>Boutique du jour <small>' + shop.length + ' skin' + (shop.length > 1 ? 's' : '') + '</small></h2>' +
+      '<div class="grid">' + shop.map(card).join('') + '</div>' +
+      '<h2>Le reste du marché <small>' + rest.length + ' skins</small></h2>' +
+      '<div class="chips" role="group" aria-label="Filtrer par rareté">' + fl.map(function (f) {
+        return '<button class="chip" type="button" data-filter="' + f[0] + '" aria-pressed="' + (ui.filter === f[0]) + '">' + f[1] + '</button>';
+      }).join('') + '</div>' +
+      '<div class="chips" role="group" aria-label="Trier">' + so.map(function (f) {
+        return '<button class="chip" type="button" data-sort="' + f[0] + '" aria-pressed="' + (ui.sort === f[0]) + '">Trier : ' + f[1].toLowerCase() + '</button>';
+      }).join('') + '</div>' +
+      (rest.length ? '<div class="grid">' + rest.map(card).join('') + '</div>' : '<p class="empty">Aucun skin de cette rareté hors boutique aujourd\'hui.</p>') +
+      '</section>';
+  }
+
+  function viewRadar() {
+    var w = E.W(st.day), rows = [], i, N = E.count();
+    for (i = 0; i < N; i++) if (!w.shop[i]) rows.push({ i: i, p: E.returnProb(i, w.abs[i], 7) });
+    rows.sort(function (a, b) { return b.p - a.p; });
+    return '<section>' +
+      '<div class="note"><span class="lab">Le Radar</span><p>Il estime la chance qu\'un skin revienne en boutique dans les 7 prochains jours, d\'après le rythme réel de ses passages passés. Quand un skin revient, son cours chute : si tu en as un et que la chance est élevée, pense à le vendre.</p></div>' +
+      '<div class="list">' + rows.map(function (r) {
+        var sk = SK()[r.i], p = Math.min(99, Math.round(r.p * 100)), q = owned(r.i);
+        var lvl = p >= 60 ? 'Retour probable' : p >= 35 ? 'Retour possible' : 'Retour peu probable';
+        var col = p >= 60 ? 'var(--down)' : p >= 35 ? 'var(--gold)' : 'var(--muted)';
+        var usual = !sk.est && sk.mabs !== null ? ' · reste absent ~' + sk.mabs + ' j d\'habitude' : '';
+        var tip = q && p >= 35 ? '<span class="hint warn">Tu en as ' + q + ' : son cours risque de chuter bientôt.</span>' : '';
+        return '<button class="row" style="--rc:' + sk.col + '" type="button" data-skin="' + r.i + '" aria-label="' + esc(sk.name) + ', ' + p + ' % de chances de retour">' +
+          art(r.i) +
+          '<span class="mid"><span class="name">' + esc(sk.name) + (q ? ' <span class="muted mono">×' + q + '</span>' : '') + '</span>' +
+          '<span class="bar" aria-hidden="true"><span style="width:' + Math.max(3, p) + '%;background:' + col + '"></span></span>' +
+          '<span class="hint">' + lvl + ' · absent depuis ' + w.abs[r.i] + ' j' + usual + '</span>' + tip + '</span>' +
+          '<span class="end"><span class="price"><i class="coin"></i>' + fmt(price(r.i)) + '</span><span class="chg mono">' + p + ' %</span></span></button>';
+      }).join('') + '</div></section>';
+  }
+
+  function viewPortefeuille() {
+    var total = E.netWorth(st), skinsVal = total - st.cash, gain = total / E.START_CASH - 1;
+    var ids = Object.keys(st.hold).map(Number).sort(function (a, b) { return st.hold[b].q * price(b) - st.hold[a].q * price(a); });
+    var h = '<section><div class="tiles">' +
+      '<div class="tile"><span class="lab">Pièces dispo</span><span class="val">' + fmt(st.cash) + '</span></div>' +
+      '<div class="tile"><span class="lab">Valeur des skins</span><span class="val">' + fmt(skinsVal) + '</span></div>' +
+      '<div class="tile"><span class="lab">Total</span><span class="val">' + fmt(total) + '</span></div>' +
+      '<div class="tile"><span class="lab">Depuis le départ</span><span class="val ' + cls(gain) + '">' + pct(gain) + '</span></div></div>';
+    h += '<h2>Ma courbe <small>valeur totale par jour</small></h2>';
+    if (st.hist.length > 1) {
+      h += chart({ vals: st.hist.map(function (x) { return x.v; }), x0: st.hist[0].day, ref: { v: E.START_CASH }, label: 'Valeur totale du portefeuille, jour par jour' }) +
+        '<p class="legend"><svg width="22" height="6" aria-hidden="true"><line x1="0" y1="3" x2="22" y2="3" stroke="var(--gold)" stroke-width="1.5" stroke-dasharray="5 4"/></svg> ton capital de départ</p>';
+    } else {
+      h += '<p class="empty">Ta courbe apparaîtra dès que tu auras passé un jour.</p>';
+    }
+    h += '<h2>Mes skins <small>' + ids.length + '</small></h2>';
+    if (!ids.length) {
+      h += '<p class="empty">Tu n\'as encore aucun skin. Ouvre la Boutique, choisis un skin et achète-le : il apparaîtra ici avec son gain ou sa perte.</p>';
+    } else {
+      h += '<div class="list">' + ids.map(function (i) {
+        var sk = SK()[i], p = st.hold[i], val = p.q * E.sellUnit(price(i)), pl = val - p.cost, pp = p.cost ? pl / p.cost : 0;
+        return '<button class="pos" style="--rc:' + sk.col + '" type="button" data-skin="' + i + '">' + art(i) +
+          '<span class="mid"><span class="name">' + esc(sk.name) + '</span><span class="hint">' + p.q + ' × · prix moyen ' + fmt(p.cost / p.q) + '</span></span>' +
+          '<span class="end"><span class="price"><i class="coin"></i>' + fmt(val) + '</span><span class="chg ' + cls(pp) + '">' + arrow(pp) + pct(pp) + '</span></span></button>';
+      }).join('') + '</div>';
+    }
+    h += '<h2>Dernières opérations</h2>';
+    if (!st.log.length) h += '<p class="empty">Tes achats et tes ventes s\'afficheront ici.</p>';
+    else h += '<div>' + st.log.slice(0, 8).map(function (l) {
+      return '<div class="logrow"><span>' + dfShort.format(dateOf(l.day)) + ' · ' + (l.type === 'achat' ? 'Achat' : 'Vente') + ' ' + l.q + ' × ' + esc(SK()[l.i].name) + '</span><span class="mono">' + (l.type === 'achat' ? '−' : '+') + fmt(l.amount) + '</span></div>';
+    }).join('') + '</div>';
+    return h + '</section>';
+  }
+
+  function viewClassement() {
+    var total = E.netWorth(st);
+    var rows = E.BOTS.map(function (b, k) { return { name: b.name, v: E.botValue(k, st.day, st.start), me: false }; });
+    rows.push({ name: st.pseudo || 'Toi', v: total, me: true });
+    rows.sort(function (a, b) { return b.v - a.v; });
+    var h = '<section><div class="note"><span class="lab">Classement</span><p>Les cinq autres joueurs sont des exemples. Quand le site permettra de jouer entre amis, ils apparaîtront ici avec leur propre pseudo.</p></div><div class="list">';
+    rows.forEach(function (r, k) {
+      var g = r.v / E.START_CASH - 1;
+      h += '<div class="rank' + (r.me ? ' me' : '') + '"><span class="n">' + (k + 1) + '</span><span class="name">' + esc(r.name) + (r.me ? ' <span class="pill" style="--rc:var(--gold)">Toi</span>' : '') + '</span>' +
+        '<span class="end"><span class="price"><i class="coin"></i>' + fmt(r.v) + '</span><span class="chg ' + cls(g) + '">' + pct(g) + '</span></span></div>';
+    });
+    h += '</div><div class="field"><label for="pseudo">Ton pseudo</label><input id="pseudo" type="text" maxlength="16" autocomplete="off" value="' + esc(st.pseudo || '') + '"></div>';
+    h += ui.confirmReset
+      ? '<div class="box"><p>Tout effacer et recommencer avec la boutique d\'aujourd\'hui et ' + fmt(E.START_CASH) + ' pièces ?</p><div class="btns"><button class="btn danger" type="button" data-act="resetYes">Oui, recommencer</button><button class="btn" type="button" data-act="resetNo">Annuler</button></div></div>'
+      : '<div class="btns"><button class="btn" type="button" data-act="resetAsk">Recommencer la partie</button></div>';
+    return h + '</section>';
+  }
+
+  /* ---------- fiche détail ---------- */
+  function renderSheet() {
+    var el = $('#sheet');
+    if (ui.sheet === null || phase !== 'play') { el.hidden = true; el.innerHTML = ''; return; }
+    var i = ui.sheet, sk = SK()[i], w = E.W(st.day), inShop = w.shop[i], p = price(i), c = change(i), q = owned(i), pos = st.hold[i];
+    var prev = el.querySelector('.panel'), top = prev ? prev.scrollTop : 0;
+    var vals = series(i, 30), marks = [];
+    for (var k = 0; k < vals.length; k++) if (E.W(st.day - 29 + k).shop[i]) marks.push(k);
+    var radar = inShop
+      ? 'En boutique aujourd\'hui : son cours vient de chuter.'
+      : 'Radar : ' + Math.min(99, Math.round(E.returnProb(i, w.abs[i], 7) * 100)) + ' % de chances de revenir en boutique sous 7 jours.';
+    var qty = Math.max(1, Math.min(E.MAX_HOLD, ui.qty));
+    ui.qty = qty;
+    var costBuy = E.quoteBuy(p, qty), sellQty = Math.min(qty, q);
+    var buyMsg = '';
+    if (q + qty > E.MAX_HOLD) buyMsg = 'Limite de ' + E.MAX_HOLD + ' exemplaires par skin.';
+    else if (costBuy > st.cash) buyMsg = 'Pas assez de pièces pour en acheter ' + qty + '.';
+
+    var facts = [];
+    if (sk.last !== null) facts.push(['Dernier passage', sk.last === 0 ? 'aujourd\'hui' : dfLong.format(dateOf(sk.last)) + ' (il y a ' + (-sk.last) + ' j)']);
+    if (!sk.est) {
+      facts.push(['Passages en boutique', sk.n + ' fois']);
+      if (sk.mabs !== null) facts.push(['Absence habituelle', '~' + sk.mabs + ' jours entre deux passages']);
+    } else {
+      facts.push(['Historique', 'indisponible : durées estimées']);
+    }
+    if (sk.intro) facts.push(['Sortie', sk.intro]);
+    if (sk.set) facts.push(['Ensemble', sk.set]);
+    if (sk.official) facts.push(['Prix en boutique', fmt(sk.official) + ' V-Bucks']);
+
+    var h = '<div class="panel" style="--rc:' + sk.col + '" role="dialog" aria-modal="true" aria-label="Détail de ' + esc(sk.name) + '">' +
+      '<div class="sh-head">' + art(i) + '<div><h2>' + esc(sk.name) + '</h2><p class="meta"><span class="pill">' + esc(sk.lab) + '</span><span>' + (inShop ? 'à la une' : 'absent depuis ' + w.abs[i] + ' j') + '</span></p></div>' +
+      '<button class="x" type="button" data-act="close" aria-label="Fermer">✕</button></div>' +
+      '<div class="bigprice"><span class="price"><i class="coin"></i>' + fmt(p) + '</span><span class="chg ' + cls(c) + '">' + arrow(c) + pct(c) + ' vs hier</span></div>' +
+      chart({ vals: vals, x0: st.day - 29, marks: marks, ref: pos ? { v: pos.cost / pos.q } : null, label: 'Cours de ' + sk.name + ' sur 30 jours' }) +
+      '<p class="legend"><span class="dot"></span> passage en boutique' + (pos ? ' · ligne pointillée : ton prix moyen' : '') + '</p>' +
+      '<div class="box"><p>' + radar + '</p></div>' +
+      '<div class="box"><dl class="facts">' + facts.map(function (f) { return '<dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd>'; }).join('') + '</dl></div>';
+    if (pos) {
+      var val = pos.q * E.sellUnit(p), pl = val - pos.cost;
+      h += '<div class="box"><p>Tu en as <b>' + pos.q + '</b> · prix moyen <span class="mono">' + fmt(pos.cost / pos.q) + '</span> · valeur <span class="mono">' + fmt(val) + '</span></p>' +
+        '<p class="' + cls(pl / pos.cost) + ' mono">' + (pl >= 0 ? '+' : '−') + fmt(Math.abs(pl)) + ' (' + pct(pl / pos.cost) + ')</p></div>';
+    }
+    h += '<div class="trade"><div class="line"><span class="stepper"><button type="button" data-act="qminus" aria-label="Moins">−</button><output aria-live="polite">' + qty + '</output><button type="button" data-act="qplus" aria-label="Plus">+</button></span>' +
+      '<span class="hint">exemplaire(s)</span></div>' +
+      '<div class="btns"><button class="btn buy" type="button" data-act="buy"' + (buyMsg ? ' disabled' : '') + '>Acheter ' + qty + ' · ' + fmt(costBuy) + '</button>' +
+      '<button class="btn sell" type="button" data-act="sell"' + (q < 1 ? ' disabled' : '') + '>' + (q < 1 ? 'Vendre' : 'Vendre ' + sellQty + ' · ' + fmt(E.quoteSell(p, sellQty))) + '</button></div>' +
+      '<p class="hint">' + (buyMsg || (q < 1 ? 'Tu n\'en as pas encore à vendre.' : 'Frais de marché de 3 % à la vente. Acheter ou vendre fait un peu bouger le cours.')) + '</p></div></div>';
+    el.innerHTML = h;
+    el.hidden = false;
+    var np = el.querySelector('.panel');
+    np.scrollTop = top;
+    if (!prev) { var cb = el.querySelector('[data-act="close"]'); if (cb) cb.focus(); }
+  }
+
+  /* ---------- affichage général ---------- */
+  function renderStatus() {
+    var total = E.netWorth(st), gain = total / E.START_CASH - 1;
+    $('#status').innerHTML =
+      '<div class="stat"><span class="lab">Jour</span><span class="val">' + dfShort.format(dateOf(st.day)) + '</span><span class="sub">' + (st.day === 0 ? 'boutique réelle' : 'jour ' + (st.day + 1) + ' · simulé') + '</span></div>' +
+      '<div class="stat"><span class="lab">Pièces</span><span class="val"><i class="coin"></i>' + fmt(st.cash) + '</span></div>' +
+      '<div class="stat"><span class="lab">Total</span><span class="val">' + fmt(total) + '</span><span class="sub ' + cls(gain) + '">' + pct(gain) + '</span></div>';
+  }
+  function renderTabs() {
+    $('#tabs').innerHTML = TABS.map(function (t) {
+      return '<button class="tab" type="button" role="tab" data-tab="' + t[0] + '" aria-selected="' + (ui.tab === t[0]) + '">' + t[1] + '</button>';
+    }).join('');
+  }
+  function renderLoading() {
+    if (phase !== 'loading') return;
+    $('#view').innerHTML = '<div class="center" role="status"><div class="spin" aria-hidden="true"></div><p>' + esc(loadMsg) + '</p><p class="hint">La première fois, le chargement des skins prend quelques secondes. Ensuite, ta partie s\'ouvre tout de suite.</p></div>';
+  }
+  function renderError() {
+    $('#view').innerHTML = '<div class="center"><h2>Impossible de charger les skins</h2>' +
+      '<p>La boutique n\'a pas répondu comme prévu. Vérifie ta connexion, puis réessaie. Si le problème continue, l\'API est peut-être indisponible ou a changé.</p>' +
+      '<p class="err">Détail technique : ' + esc(errInfo) + '</p>' +
+      '<div class="btns"><button class="btn buy" type="button" data-act="retry">Réessayer</button></div></div>';
+  }
+  function renderView() {
+    var f = { boutique: viewBoutique, radar: viewRadar, portefeuille: viewPortefeuille, classement: viewClassement }[ui.tab];
+    $('#view').innerHTML = f();
+  }
+  function renderAll() {
+    var play = phase === 'play';
+    $('#status').hidden = !play;
+    $('#tabs').hidden = !play;
+    $('#next').hidden = !play;
+    if (phase === 'loading') { renderLoading(); renderSheet(); return; }
+    if (phase === 'error') { renderError(); renderSheet(); return; }
+    renderStatus(); renderTabs(); renderView(); renderSheet();
+  }
+
+  var toastTimer = 0;
+  function toast(msg) {
+    var t = $('#toast');
+    t.textContent = msg;
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.hidden = true; }, 2600);
+  }
+
+  function makeNote(res) {
+    var w = E.W(st.day), nShop = w.shop.filter(Boolean).length, out = [dfShort.format(dateOf(st.day)) + ' (simulé) : ' + nShop + ' skin' + (nShop > 1 ? 's' : '') + ' en boutique.'];
+    if (res.returned.length) {
+      var names = res.returned.slice(0, 3).map(function (i) { return SK()[i].name; }).join(', ');
+      out.push(names + (res.returned.length > 1 ? ' sont revenus en boutique, leurs cours chutent.' : ' est revenu en boutique, son cours chute.'));
+    }
+    if (Object.keys(st.hold).length) out.push('Ton portefeuille ' + (Math.round((res.now / res.before - 1) * 1000) === 0 ? 'est stable' : pct(res.now / res.before - 1)) + ' sur la journée.');
+    else out.push('Tu n\'as pas encore de skins : ouvre une carte pour en acheter.');
+    return out.join(' ');
+  }
+  function doNext() {
+    var res = E.nextDay(st);
+    st.note = makeNote(res);
+    save();
+    renderAll();
+    toast(dfShort.format(dateOf(st.day)));
+  }
+  function doTrade(kind) {
+    var i = ui.sheet, name = SK()[i].name, r;
+    if (kind === 'buy') {
+      r = E.buy(st, i, ui.qty);
+      if (r.ok) toast('Acheté : ' + ui.qty + ' × ' + name + ' pour ' + fmt(r.amount));
+    } else {
+      var q = Math.min(ui.qty, owned(i));
+      r = E.sell(st, i, q);
+      if (r.ok) toast('Vendu : ' + q + ' × ' + name + ' pour ' + fmt(r.amount) + ' (' + (r.profit >= 0 ? '+' : '−') + fmt(Math.abs(r.profit)) + ')');
+    }
+    if (!r.ok) { toast(r.msg); return; }
+    save();
+    renderAll();
+  }
+  function openSheet(i) { ui.sheet = i; ui.qty = 1; renderSheet(); }
+  function closeSheet() { ui.sheet = null; renderSheet(); }
+
+  /* ---------- événements ---------- */
+  document.addEventListener('click', function (e) {
+    if (e.target.id === 'sheet') { closeSheet(); return; }
+    var t = e.target.closest('[data-act],[data-tab],[data-filter],[data-sort],[data-skin]');
+    if (!t) return;
+    var act = t.getAttribute('data-act');
+    if (act) {
+      if (act === 'close') closeSheet();
+      else if (act === 'qminus') { ui.qty = Math.max(1, ui.qty - 1); renderSheet(); }
+      else if (act === 'qplus') { ui.qty = Math.min(E.MAX_HOLD, ui.qty + 1); renderSheet(); }
+      else if (act === 'buy' || act === 'sell') doTrade(act);
+      else if (act === 'resetAsk') { ui.confirmReset = true; renderView(); }
+      else if (act === 'resetNo') { ui.confirmReset = false; renderView(); }
+      else if (act === 'resetYes') { newGame(); }
+      else if (act === 'retry') { newGame(); }
+      return;
+    }
+    if (phase !== 'play') return;
+    var tab = t.getAttribute('data-tab');
+    if (tab) { location.hash = tab; ui.tab = tab; renderTabs(); renderView(); return; }
+    var f = t.getAttribute('data-filter');
+    if (f) { ui.filter = f; renderView(); return; }
+    var so = t.getAttribute('data-sort');
+    if (so) { ui.sort = so; renderView(); return; }
+    var sk = t.getAttribute('data-skin');
+    if (sk !== null) openSheet(+sk);
+  });
+  $('#next').addEventListener('click', function () { if (phase === 'play') doNext(); });
+  document.addEventListener('change', function (e) {
+    if (e.target.id === 'pseudo' && phase === 'play') {
+      st.pseudo = e.target.value.trim().slice(0, 16) || 'Toi';
+      save();
+      renderView();
+    }
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && ui.sheet !== null) closeSheet(); });
+  window.addEventListener('hashchange', function () {
+    var h = location.hash.slice(1);
+    if (phase === 'play' && TABS.some(function (t) { return t[0] === h; }) && h !== ui.tab) { ui.tab = h; renderTabs(); renderView(); }
+  });
+  (function () {
+    var h = location.hash.slice(1);
+    if (TABS.some(function (t) { return t[0] === h; })) ui.tab = h;
+  })();
+
+  var saved = load();
+  if (saved) {
+    st = saved;
+    E.setUniverse(st.uni);
+    phase = 'play';
+    renderAll();
+  } else {
+    newGame();
+  }
+})();
+</script>
