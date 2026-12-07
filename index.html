@@ -531,6 +531,7 @@ const Data = (function () {
   function getJSON(url, ms) {
     const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const timer = setTimeout(function () { if (ctl) ctl.abort(); }, ms || 45000);
+    // responseFlags=4 : sans ce réglage, l'API ne renvoie pas l'historique de passage en boutique
     const short = url.replace(/\?.*$/, '').replace(API, '');
     return fetch(url, ctl ? { signal: ctl.signal } : undefined).then(function (r) {
       clearTimeout(timer);
@@ -555,10 +556,10 @@ const Data = (function () {
       .catch(function (e) { return { error: e }; });
     return shopP.then(function (shop) {
       progress('Chargement des skins et de leur historique (quelques secondes)…');
-      return getJSON(API + '/cosmetics/br/search/all?language=fr&type=outfit', 90000).then(catalogueOf)
+      return getJSON(API + '/cosmetics/br/search/all?language=fr&type=outfit&responseFlags=4', 90000).then(catalogueOf)
         .catch(function (e1) {
           progress('Nouvel essai du catalogue…');
-          return getJSON(API + '/cosmetics/br?language=fr', 120000).then(catalogueOf)
+          return getJSON(API + '/cosmetics/br?language=fr&responseFlags=4', 120000).then(catalogueOf)
             .catch(function (e2) { throw new Error(e1.message + ' / ' + e2.message); });
         })
         .then(function (cat) {
