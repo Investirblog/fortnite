@@ -122,6 +122,7 @@ button.row:hover { box-shadow: inset 0 0 0 1px var(--rc, var(--line)); }
 .rel th:first-child, .rel td:first-child { text-align: left; }
 .rel th { font-weight: 500; color: var(--muted); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
 .tablewrap { overflow-x: auto; }
+.diag { margin: 8px 0 0; font: 12px/1.5 var(--font-mono); color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 16px; border-radius: 6px; font-weight: 700; font-size: 16px; background: var(--panel2); box-shadow: inset 0 0 0 1px var(--line); }
 .btn.buy { background: var(--blue); color: #fff; box-shadow: none; }
@@ -193,9 +194,16 @@ footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line)
 const Radar = (function () {
   'use strict';
   const HORIZON = 7;
+  const MAX_P = 0.85;   // au-dessus, le pari serait trop sûr pour rapporter quelque chose
   // absence moyenne supposée (jours) quand l'historique d'un skin est court : poids de 2 passages seulement
   const DEF_ABS = { commun: 40, peu: 40, rare: 50, epique: 70, legendaire: 110, mythique: 150, serie: 120 };
   const PRIOR_W = 2;
+  // ce que le Radar regarde pour chaque skin absent de la boutique
+  const FEATS = ['rythme sur 12 mois', 'rythme sur 24 mois', 'rythme sur 3 mois', 'durée d\'absence', 'absent depuis 7 j ou moins',
+    'absent depuis 30 j ou moins', 'nombre de passages', 'même période il y a 1 an', 'même période il y a 2 ou 3 ans', 'cycle régulier',
+    'rareté légendaire', 'rareté épique', 'rareté rare', 'rareté peu commune', 'série'];
+  const K = FEATS.length;
+  const RAR_COL = { legendaire: 10, epique: 11, rare: 12, peu: 13, serie: 14 };
 
   function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
 
@@ -220,8 +228,7 @@ const Radar = (function () {
     return (sum + PRIOR_W * def) / (gaps.length + PRIOR_W);
   }
   function period(mean) { return clamp(mean / 0.886, 4, 250); }
-
-  /* chance de retour un jour donné, qui augmente avec les jours d'absence */
+  /* chance de retour un jour donné d'un skin « à cycle régulier », qui augmente avec les jours d'absence */
   function hazard(T, a) { return Math.min(0.6, (2 * a) / (T * T)); }
   function prob(T, a, days) {
     days = days || HORIZON;
@@ -229,88 +236,166 @@ const Radar = (function () {
     for (let k = 1; k <= days; k++) stay *= 1 - hazard(T, a + k);
     return 1 - stay;
   }
-  /* plus la chance est faible, plus le gain est grand ; 0,85 = petite marge de la maison, gain entre ×1,1 et ×20 */
-  function odds(p) { return Math.round(clamp(0.85 / Math.max(p, 0.001), 1.1, 20) * 10) / 10; }
-  const MAX_P = 0.85;   // au-dessus, le pari serait trop sûr pour rapporter quelque chose
+  /* plus la chance est faible, plus le gain est grand ; 0,85 = petite marge de la maison, gain entre ×1,1 et ×40 */
+  function odds(p) { return Math.round(clamp(0.85 / Math.max(p, 0.001), 1.1, 40) * 10) / 10; }
 
-  /* test sur le passé : pour chaque skin et des dates passées, ce que le Radar aurait annoncé
-     avec l'historique connu à cette date, et ce qui s'est réellement passé dans les 7 jours */
+  /* le skin est-il passé en boutique entre les jours lo et hi ? */
+  function hitIn(runs, lo, hi) {
+    for (let k = runs.length - 1; k >= 0; k--) {
+      const r = runs[k];
+      if (r.e < lo) return false;
+      if (r.s <= hi) return true;
+    }
+    return false;
+  }
+  function lastRunBefore(runs, d) {
+    for (let k = runs.length - 1; k >= 0; k--) if (runs[k].s <= d) return k;
+    return -1;
+  }
+  /* ce que le Radar sait d'un skin absent au jour d : uniquement le passé, jamais ce qui suit.
+     idx = dernière série commencée avant d (et terminée avant d) ; les K valeurs sont écrites dans out à partir de off */
+  function featuresAt(runs, idx, rar, d, out, off) {
+    const a = d - runs[idx].e;
+    const age = d - runs[0].s + 1;
+    let n90 = 0, n365 = 0, n730 = 0;
+    for (let k = idx; k >= 0; k--) {
+      const back = d - runs[k].s;
+      if (back >= 730) break;
+      n730++;
+      if (back < 365) n365++;
+      if (back < 90) n90++;
+    }
+    let gsum = 0;
+    for (let k = 1; k <= idx; k++) gsum += runs[k].s - runs[k - 1].e - 1;
+    const T = period((gsum + PRIOR_W * (DEF_ABS[rar] || 60)) / (idx + PRIOR_W));
+    const pc = clamp(prob(T, a), 0.001, 0.999);
+    out[off] = Math.log((n365 + 0.5) / clamp(age, 30, 365) * 100);
+    out[off + 1] = Math.log((n730 + 0.5) / clamp(age, 30, 730) * 100);
+    out[off + 2] = Math.log((n90 + 0.5) / clamp(age, 30, 90) * 100);
+    out[off + 3] = Math.log(1 + a);
+    out[off + 4] = a <= 7 ? 1 : 0;
+    out[off + 5] = a <= 30 ? 1 : 0;
+    out[off + 6] = Math.log(idx + 2);
+    out[off + 7] = hitIn(runs, d + 1 - 365 - 5, d + HORIZON - 365 + 5) ? 1 : 0;
+    out[off + 8] = hitIn(runs, d + 1 - 730 - 5, d + HORIZON - 730 + 5) || hitIn(runs, d + 1 - 1095 - 5, d + HORIZON - 1095 + 5) ? 1 : 0;
+    out[off + 9] = Math.log(pc / (1 - pc));
+    for (let j = 10; j < K; j++) out[off + j] = 0;
+    if (RAR_COL[rar]) out[off + RAR_COL[rar]] = 1;
+  }
+
+  /* test sur le passé : pour chaque skin et une date par semaine et demie, ce que le Radar savait à cette date,
+     et ce qui s'est réellement passé dans les 7 jours suivants */
   function backtest(items, ref) {
-    const out = [];
-    for (let n = 0; n < items.length; n++) {
-      const runs = items[n].runs, rar = items[n].rar;
+    const maxN = items.length * 74 + 16;
+    const X = new Float32Array(maxN * K), y = new Uint8Array(maxN), dd = new Int32Array(maxN);
+    let n = 0;
+    for (let i = 0; i < items.length; i++) {
+      const runs = items[i].runs, rar = items[i].rar;
       for (let d = ref - 8; d >= ref - 720; d -= 10) {
-        let idx = -1;
-        for (let k = runs.length - 1; k >= 0; k--) if (runs[k].s <= d) { idx = k; break; }
-        if (idx < 1) continue;
-        if (runs[idx].e >= d) continue;
-        const T = period(meanAbs(gapsOf(runs.slice(0, idx + 1)), rar));
-        const a = d - runs[idx].e;
+        const idx = lastRunBefore(runs, d);
+        if (idx < 1 || runs[idx].e >= d) continue;
+        featuresAt(runs, idx, rar, d, X, n * K);
         const nextS = runs[idx + 1] ? runs[idx + 1].s : Infinity;
-        out.push({ d: d, p: prob(T, a, HORIZON), hit: nextS <= d + HORIZON ? 1 : 0 });
+        y[n] = nextS <= d + HORIZON ? 1 : 0;
+        dd[n] = d;
+        n++;
       }
     }
-    return out;
+    return { X: X, y: y, d: dd, n: n };
   }
 
-  /* correspondance « chance annoncée » -> « fréquence réellement observée », par blocs de situations
-     puis régression isotone (la courbe ne peut que monter) */
-  function fitMap(samples) {
-    const n = samples.length;
-    if (n < 400) return null;
+  function solve(H, g, D) {
+    const A = new Float64Array(D * (D + 1));
+    for (let i = 0; i < D; i++) { for (let j = 0; j < D; j++) A[i * (D + 1) + j] = H[i * D + j]; A[i * (D + 1) + D] = g[i]; }
+    for (let c = 0; c < D; c++) {
+      let piv = c;
+      for (let r = c + 1; r < D; r++) if (Math.abs(A[r * (D + 1) + c]) > Math.abs(A[piv * (D + 1) + c])) piv = r;
+      if (Math.abs(A[piv * (D + 1) + c]) < 1e-12) return null;
+      if (piv !== c) for (let j = 0; j <= D; j++) { const t = A[c * (D + 1) + j]; A[c * (D + 1) + j] = A[piv * (D + 1) + j]; A[piv * (D + 1) + j] = t; }
+      for (let r = c + 1; r < D; r++) {
+        const f = A[r * (D + 1) + c] / A[c * (D + 1) + c];
+        if (f !== 0) for (let j = c; j <= D; j++) A[r * (D + 1) + j] -= f * A[c * (D + 1) + j];
+      }
+    }
+    const x = new Float64Array(D);
+    for (let i = D - 1; i >= 0; i--) {
+      let s = A[i * (D + 1) + D];
+      for (let j = i + 1; j < D; j++) s -= A[i * (D + 1) + j] * x[j];
+      x[i] = s / A[i * (D + 1) + i];
+    }
+    return x;
+  }
+
+  /* régression logistique (Newton, légère pénalité) sur les lignes demandées ; null s'il y a trop peu de données */
+  function fitLogit(S, rows, lambda) {
+    const m = rows.length, D = K + 1;
+    if (m < 400) return null;
     let hits = 0;
-    samples.forEach(function (x) { hits += x.hit; });
-    if (hits < 25) return null;
-    const s = samples.slice().sort(function (a, b) { return a.p - b.p; });
-    const K = Math.max(4, Math.min(24, Math.floor(n / 250)));
-    const st = [];
-    for (let k = 0; k < K; k++) {
-      const lo = Math.floor(k * n / K), hi = Math.floor((k + 1) * n / K);
-      let sp = 0, sh = 0;
-      for (let i = lo; i < hi; i++) { sp += s[i].p; sh += s[i].hit; }
-      st.push({ w: hi - lo, sp: sp, sh: sh });
-      while (st.length > 1) {
-        const b = st[st.length - 1], a = st[st.length - 2];
-        if (a.sh / a.w <= b.sh / b.w) break;
-        st.splice(st.length - 2, 2, { w: a.w + b.w, sp: a.sp + b.sp, sh: a.sh + b.sh });
+    for (let i = 0; i < m; i++) hits += S.y[rows[i]];
+    if (hits < 25 || hits > m - 25) return null;
+    const mu = new Float64Array(K), sd = new Float64Array(K);
+    for (let i = 0; i < m; i++) { const o = rows[i] * K; for (let j = 0; j < K; j++) mu[j] += S.X[o + j]; }
+    for (let j = 0; j < K; j++) mu[j] /= m;
+    for (let i = 0; i < m; i++) { const o = rows[i] * K; for (let j = 0; j < K; j++) { const v = S.X[o + j] - mu[j]; sd[j] += v * v; } }
+    for (let j = 0; j < K; j++) sd[j] = Math.sqrt(sd[j] / m) || 1;
+    const w = new Float64Array(D), xs = new Float64Array(K);
+    const base = hits / m;
+    w[0] = Math.log(base / (1 - base));
+    for (let it = 0; it < 25; it++) {
+      const g = new Float64Array(D), H = new Float64Array(D * D);
+      for (let i = 0; i < m; i++) {
+        const r = rows[i], o = r * K;
+        let z = w[0];
+        for (let j = 0; j < K; j++) { xs[j] = (S.X[o + j] - mu[j]) / sd[j]; z += w[j + 1] * xs[j]; }
+        const p = 1 / (1 + Math.exp(-z)), res = p - S.y[r], wt = Math.max(p * (1 - p), 1e-9);
+        g[0] += res; H[0] += wt;
+        for (let j = 0; j < K; j++) {
+          const xj = xs[j], wx = wt * xj;
+          g[j + 1] += res * xj; H[j + 1] += wx;
+          for (let k = j; k < K; k++) H[(j + 1) * D + k + 1] += wx * xs[k];
+        }
       }
+      for (let j = 1; j < D; j++) { g[j] += lambda * w[j]; H[j * D + j] += lambda; }
+      for (let a = 0; a < D; a++) for (let b = 0; b < a; b++) H[a * D + b] = H[b * D + a];
+      const dw = solve(H, g, D);
+      if (!dw) return null;
+      let big = 0;
+      for (let j = 0; j < D; j++) big = Math.max(big, Math.abs(dw[j]));
+      const sc = big > 3 ? 3 / big : 1;
+      for (let j = 0; j < D; j++) w[j] -= sc * dw[j];
+      if (big * sc < 1e-5) break;
     }
-    const pts = [];
-    st.forEach(function (b) {
-      const x = Math.round(b.sp / b.w * 1e4) / 1e4, y = Math.round(clamp(b.sh / b.w, 0.002, 0.97) * 1e4) / 1e4;
-      if (!pts.length || x > pts[pts.length - 1][0]) pts.push([x, y]);
-    });
-    return pts.length >= 2 ? pts : null;
+    return { mu: mu, sd: sd, w: w };
   }
-  function applyMap(p, map) {
-    if (!map || !map.length) return p;
-    if (p <= map[0][0]) return map[0][1];
-    const last = map[map.length - 1];
-    if (p >= last[0]) return last[1];
-    for (let k = 1; k < map.length; k++) {
-      if (p <= map[k][0]) {
-        const a = map[k - 1], b = map[k];
-        return a[1] + (b[1] - a[1]) * (p - a[0]) / (b[0] - a[0]);
-      }
-    }
-    return last[1];
+  function predictOne(model, f, off) {
+    let z = model.w[0];
+    for (let j = 0; j < K; j++) z += model.w[j + 1] * (f[off + j] - model.mu[j]) / model.sd[j];
+    return clamp(1 / (1 + Math.exp(-z)), 0.001, 0.97);
   }
-  function reliability(samples, map) {
-    const edges = [0, 0.03, 0.08, 0.15, 0.3, 0.5, 1.01];
+  /* sans réglage possible (trop peu de données) : simple rythme de passage sur 12 mois */
+  function baseP(f, off) { return clamp(1 - Math.exp(-HORIZON * Math.exp(f[off]) / 100), 0.001, 0.97); }
+
+  function logloss(ps, ys) {
+    let L = 0;
+    for (let k = 0; k < ps.length; k++) { const p = clamp(ps[k], 1e-4, 1 - 1e-4); L -= ys[k] ? Math.log(p) : Math.log(1 - p); }
+    return L / Math.max(1, ps.length);
+  }
+  const EDGES = [0, 0.02, 0.04, 0.07, 0.12, 0.2, 0.35, 1.01];
+  function reliability(ps, ys) {
     const bins = [];
-    for (let b = 0; b < edges.length - 1; b++) {
+    for (let b = 0; b < EDGES.length - 1; b++) {
       let n = 0, hit = 0, sp = 0;
-      for (let k = 0; k < samples.length; k++) {
-        const pc = applyMap(samples[k].p, map);
-        if (pc >= edges[b] && pc < edges[b + 1]) { n++; hit += samples[k].hit; sp += pc; }
+      for (let k = 0; k < ps.length; k++) {
+        if (ps[k] >= EDGES[b] && ps[k] < EDGES[b + 1]) { n++; hit += ys[k]; sp += ps[k]; }
       }
       if (n >= 15) bins.push({ n: n, pred: sp / n, real: hit / n });
     }
     return bins;
   }
 
-  return { HORIZON: HORIZON, MAX_P: MAX_P, runsOf: runsOf, gapsOf: gapsOf, meanAbs: meanAbs, period: period, hazard: hazard, prob: prob,
-    odds: odds, backtest: backtest, fitMap: fitMap, applyMap: applyMap, reliability: reliability };
+  return { HORIZON: HORIZON, MAX_P: MAX_P, FEATS: FEATS, K: K, runsOf: runsOf, gapsOf: gapsOf, meanAbs: meanAbs, period: period, hazard: hazard, prob: prob,
+    odds: odds, hitIn: hitIn, lastRunBefore: lastRunBefore, featuresAt: featuresAt, backtest: backtest, fitLogit: fitLogit,
+    predictOne: predictOne, baseP: baseP, logloss: logloss, reliability: reliability };
 })();
 
 const Game = (function () {
@@ -463,7 +548,7 @@ const Data = (function () {
     return { day0: dayNum(d.date) || Math.floor(Date.now() / 864e5), items: items };
   }
 
-  /* boutique du jour + catalogue -> liste de skins à pronostiquer, Radar calibré, dates utiles aux paris en cours */
+  /* boutique du jour + catalogue -> liste de skins à pronostiquer avec leur chance de retour, dates utiles aux paris en cours */
   function process(shop, catalogue, want) {
     const ref = shop ? shop.day0 : Math.floor(Date.now() / 864e5);
     const inShop = new Set();
@@ -477,7 +562,7 @@ const Data = (function () {
         today.push({ id: id, name: String(it.c.name), img: imgOf(it.c), col: r.col, lab: r.lab, price: it.price || null });
       });
     }
-    const uni = [], items = [], dates = {};
+    const pending = [], items = [], dates = {};
     let withHistory = 0;
     catalogue.forEach(function (c) {
       if (!isOutfit(c)) return;
@@ -492,7 +577,7 @@ const Data = (function () {
       const runs = Radar.runsOf(days);
       const rar = rarityOf(c);
       const lastE = runs[runs.length - 1].e;
-      if (runs.length >= 3) items.push({ runs: runs, rar: rar.r });
+      if (runs.length >= 2) items.push({ runs: runs, rar: rar.r });
       if (inShop.has(id) || lastE >= ref) {
         if (!shop && today.length < 40 && imgOf(c)) today.push({ id: id, name: String(c.name), img: imgOf(c), col: rar.col, lab: rar.lab, price: null });
         return;
@@ -500,13 +585,19 @@ const Data = (function () {
       if (runs.length < 2) return;
       const img = imgOf(c);
       if (!img) return;
-      const mean = Radar.meanAbs(Radar.gapsOf(runs), rar.r);
+      const gaps = Radar.gapsOf(runs);
+      let gs = 0;
+      gaps.forEach(function (g) { gs += g; });
       const starts = [];
-      runs.forEach(function (r) { if (r.s >= ref - 400) starts.push(r.s - ref); });
-      uni.push({ id: id, name: String(c.name), img: img, col: rar.col, lab: rar.lab, r: rar.r, k: runs.length,
-        a: Math.round(mean), T: Math.round(Radar.period(mean) * 10) / 10, last: lastE - ref, h: starts,
+      let n1 = 0;
+      runs.forEach(function (r) {
+        if (r.s >= ref - 400) starts.push(r.s - ref);
+        if (ref - r.s < 365) n1++;
+      });
+      pending.push({ runs: runs, rar: rar.r, rec: { id: id, name: String(c.name), img: img, col: rar.col, lab: rar.lab, r: rar.r, k: runs.length,
+        mg: Math.round(gs / gaps.length), n1: n1, last: lastE - ref, h: starts,
         intro: c.introduction && c.introduction.text ? String(c.introduction.text) : null,
-        set: c.set && c.set.value ? String(c.set.value) : null });
+        set: c.set && c.set.value ? String(c.set.value) : null } });
     });
     if (want) {
       want.forEach(function (id) {
@@ -514,18 +605,45 @@ const Data = (function () {
       });
     }
     if (!withHistory) throw new Error("historique indisponible : l'API ne donne pas les dates de passage en boutique");
-    if (uni.length < 20) throw new Error('trop peu de skins exploitables (' + uni.length + ')');
-    const samples = Radar.backtest(items, ref);
-    // le réglage est fait sur le passé ancien, puis testé sur les 6 derniers mois (jamais utilisés pour le régler)
+    if (pending.length < 20) throw new Error('trop peu de skins exploitables (' + pending.length + ')');
+
+    // le Radar s'entraîne sur le passé réel, puis est testé sur les 6 derniers mois (non utilisés pour l'entraîner)
+    const S = Radar.backtest(items, ref);
     const cut = ref - 180;
-    const train = samples.filter(function (x) { return x.d < cut; });
-    const test = samples.filter(function (x) { return x.d >= cut; });
-    const map = Radar.fitMap(samples);
-    const mapT = Radar.fitMap(train);
-    const oos = !!(mapT && test.length >= 300);
-    const bins = oos ? Radar.reliability(test, mapT) : Radar.reliability(samples, map);
+    const all = [], train = [], test = [];
+    for (let i = 0; i < S.n; i++) { all.push(i); (S.d[i] < cut ? train : test).push(i); }
+    const full = Radar.fitLogit(S, all, 5);
+    const mT = Radar.fitLogit(S, train, 5);
+    let oos = false, bins = [], hold = null;
+    if (mT && test.length >= 300) {
+      const ps = [], ys = [], base = [];
+      let trHits = 0;
+      train.forEach(function (i) { trHits += S.y[i]; });
+      test.forEach(function (i) { ps.push(Radar.predictOne(mT, S.X, i * Radar.K)); ys.push(S.y[i]); base.push(trHits / train.length); });
+      bins = Radar.reliability(ps, ys);
+      hold = { llModel: Radar.logloss(ps, ys), llBase: Radar.logloss(base, ys) };
+      oos = true;
+    }
+    let hits = 0;
+    for (let i = 0; i < S.n; i++) hits += S.y[i];
+    const f = new Float32Array(Radar.K);
+    const uni = pending.map(function (q) {
+      Radar.featuresAt(q.runs, q.runs.length - 1, q.rar, ref, f, 0);
+      q.rec.p = Math.round((full ? Radar.predictOne(full, f, 0) : Radar.baseP(f, 0)) * 1e4) / 1e4;
+      q.rec.sea = f[7] === 1;
+      return q.rec;
+    });
+    const sp = uni.map(function (u) { return u.p; }).sort(function (a, b) { return a - b; });
+    const quant = function (t) { return sp[Math.min(sp.length - 1, Math.floor(t * sp.length))]; };
+    const diag = {
+      n: S.n, hits: hits, nTest: oos ? test.length : 0, skins: uni.length,
+      q: [sp[0], quant(0.1), quant(0.5), quant(0.9), sp[sp.length - 1]],
+      over10: sp.filter(function (x) { return x >= 0.1; }).length,
+      llModel: hold ? hold.llModel : null, llBase: hold ? hold.llBase : null,
+      coefs: full ? Radar.FEATS.map(function (nm, j) { return [nm, Math.round(full.w[j + 1] * 100) / 100]; }) : []
+    };
     return { ref: ref, today: today, uni: uni, dates: dates, shopOk: !!shop,
-      cal: { map: map, n: samples.length, nTest: oos ? test.length : 0, oos: oos, bins: bins } };
+      cal: { fit: !!full, n: S.n, nTest: oos ? test.length : 0, oos: oos, bins: bins, diag: diag } };
   }
 
   function getJSON(url, ms) {
@@ -578,7 +696,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Data;
 <script>
 (function () {
   'use strict';
-  var KD = 'dlb-data-v1', KP = 'dlb-player-v1';
+  var KD = 'dlb-data-v2', KP = 'dlb-player-v1';
   var TABS = [['radar', 'Radar'], ['boutique', 'Boutique'], ['paris', 'Mes paris'], ['saison', 'Saison']];
   var nf = new Intl.NumberFormat('fr-FR');
   var dfShort = new Intl.DateTimeFormat('fr-BE', { day: 'numeric', month: 'long', timeZone: 'UTC' });
@@ -610,7 +728,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Data;
   function writeJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* stockage indisponible */ } }
   function loadData() {
     var d = readJSON(KD);
-    return d && Array.isArray(d.uni) && d.uni.length && typeof d.ref === 'number' && d.cal ? d : null;
+    return d && Array.isArray(d.uni) && d.uni.length && typeof d.uni[0].p === 'number' && typeof d.ref === 'number' && d.cal ? d : null;
   }
   function loadPlayer() {
     var p = readJSON(KP);
@@ -622,9 +740,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Data;
   /* ---------- calculs d'affichage ---------- */
   function derive() {
     U = data.uni.map(function (s) {
-      var a = -s.last;
-      var p = Radar.applyMap(Radar.prob(s.T, a), data.cal.map);
-      return Object.assign({}, s, { abs: a, p: p, x: Radar.odds(p), nrm: norm(s.name) });
+      return Object.assign({}, s, { abs: -s.last, x: Radar.odds(s.p), nrm: norm(s.name) });
     });
   }
   function stale() { return clock() > data.ref; }
@@ -739,7 +855,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Data;
       var s = U[i];
       if (ui.filter !== 'tous' && s.r !== ui.filter) continue;
       if (q && s.nrm.indexOf(q) < 0) continue;
-      if (ui.sort === 'audacieux' && s.p < 0.05) continue;
+      if (ui.sort === 'audacieux' && s.p < 0.03) continue;
       if (ui.sort !== 'absence' && s.p > Radar.MAX_P) { hiddenSure++; continue; }
       out.push(i);
     }
@@ -752,7 +868,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Data;
   }
   function rowHtml(i) {
     var s = U[i], bet = openBetFor(s.id);
-    var usual = s.k >= 4 ? 'habituellement ~' + s.a + ' j' : 'peu d\'historique';
+    var usual = s.n1 + (s.n1 > 1 ? ' passages' : ' passage') + ' sur 12 mois';
     return '<button class="row" style="--rc:' + s.col + '" type="button" data-skin="' + i + '" aria-label="' + esc(s.name) + ', ' + pctText(s.p) + ' de chances de retour">' +
       art(s) +
       '<span class="mid"><span class="name">' + esc(s.name) + (bet ? ' <span class="tag">Pari en cours</span>' : '') + '</span>' +
@@ -859,13 +975,22 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Data;
 
     h += '<h2>Le Radar a-t-il raison ? <small>test sur le passé réel</small></h2>';
     var c = data.cal;
-    if (!c.map || !c.bins.length) {
-      h += '<p class="empty">Il n\'y a pas encore assez de données pour tester le Radar sur le passé.</p>';
+    h += '<p class="hint">La chance de retour d\'un skin vient de son historique réel : à quel rythme il est passé en boutique ces 3, 12 et 24 derniers mois, depuis combien de temps il est absent, s\'il était là à la même période les années précédentes, et sa rareté.</p>';
+    if (!c.fit || !c.bins.length) {
+      h += '<p class="empty">Il n\'y a pas assez de données pour régler le Radar : il se contente du rythme de passage sur 12 mois.</p>';
     } else {
       h += '<p class="hint">Le site a rejoué ' + fmt(c.n) + ' situations passées : ce que le Radar aurait annoncé, et ce qui s\'est vraiment passé dans les 7 jours qui ont suivi. ' +
-        (c.oos ? 'Le Radar a été réglé sur le passé ancien, puis testé sur les 6 derniers mois (' + fmt(c.nTest) + ' situations) : le tableau montre ce test.' : 'Le tableau montre le réglage sur les données passées.') + '</p>' +
+        (c.oos ? 'Il s\'est entraîné sur le passé ancien, puis a été testé sur les 6 derniers mois (' + fmt(c.nTest) + ' situations) : le tableau montre ce test.' : 'Le tableau montre le réglage sur les données passées.') + '</p>' +
         '<div class="tablewrap"><table class="rel"><thead><tr><th>Le Radar annonce</th><th>Arrivé en vrai</th><th>Situations</th></tr></thead><tbody>' +
         c.bins.map(function (b) { return '<tr><td>' + pctText(b.pred) + '</td><td>' + pctText(b.real) + '</td><td>' + fmt(b.n) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    }
+    if (c.diag) {
+      var d = c.diag, pc = function (x) { return (x * 100).toFixed(1).replace('.', ',') + ' %'; };
+      var lines = ['skins notés : ' + d.skins + ' · situations de test : ' + d.n + ' (retours : ' + d.hits + ', soit ' + pc(d.hits / Math.max(1, d.n)) + ')',
+        'chances : min ' + pc(d.q[0]) + ' · 10 % ' + pc(d.q[1]) + ' · médiane ' + pc(d.q[2]) + ' · 90 % ' + pc(d.q[3]) + ' · max ' + pc(d.q[4]) + ' · ≥ 10 % : ' + d.over10 + ' skins'];
+      if (d.llModel !== null) lines.push('erreur du test : ' + d.llModel.toFixed(4) + ' (sans rien savoir : ' + d.llBase.toFixed(4) + ', plus bas = mieux)');
+      d.coefs.forEach(function (k) { if (Math.abs(k[1]) >= 0.05) lines.push((k[1] > 0 ? '+' : '') + k[1].toFixed(2).replace('.', ',') + '  ' + k[0]); });
+      h += '<details class="how"><summary>Détails du calcul</summary><pre class="diag">' + esc(lines.join('\n')) + '</pre></details>';
     }
     return h + '</section>';
   }
@@ -878,8 +1003,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Data;
     var prev = el.querySelector('.panel'), top = prev ? prev.scrollTop : 0;
     var facts = [];
     facts.push(['Dernier passage', dfLong.format(dateOf(data.ref + sk.last)) + ' (il y a ' + sk.abs + ' j)']);
-    facts.push(['Passages en boutique', sk.k + (sk.k > 1 ? ' fois' : ' fois')]);
-    facts.push(['Absence habituelle', sk.k >= 4 ? '~' + sk.a + ' jours entre deux passages' : '~' + sk.a + ' jours (estimation, peu d\'historique)']);
+    facts.push(['Passages en boutique', sk.k + ' en tout, dont ' + sk.n1 + ' sur les 12 derniers mois']);
+    facts.push(['Intervalle moyen', '~' + sk.mg + ' jours entre deux passages']);
+    facts.push(['Même période l\'an dernier', sk.sea ? 'oui, il était en boutique à cette période' : 'non']);
     if (sk.intro) facts.push(['Sortie', sk.intro]);
     if (sk.set) facts.push(['Ensemble', sk.set]);
 

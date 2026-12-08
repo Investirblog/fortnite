@@ -5,7 +5,7 @@ Petit jeu de fans, gratuit et non commercial : on devine quels skins vont reveni
 - On choisit un skin absent de la boutique et on mise des pièces sur son retour dans les 7 jours. Le Radar donne sa chance de revenir : plus elle est faible, plus le gain est gros.
 - Le résultat est vérifié avec l'historique réel de la boutique, à chaque visite. Aucun avenir simulé, aucune partie à recommencer.
 - Une saison par mois (1 000 pièces au départ, +20 par jour de visite), score enregistré à la fin du mois.
-- Le Radar se règle lui-même sur l'historique réel et se teste sur les 6 derniers mois (tableau « Le Radar a-t-il raison ? » dans l'onglet Saison).
+- Le Radar s'entraîne dans le navigateur sur l'historique réel (rythme de passage sur 3, 12 et 24 mois, durée d'absence, même période les années précédentes, rareté) et se teste sur les 6 derniers mois (tableau « Le Radar a-t-il raison ? » dans l'onglet Saison).
 
 ## Technique
 
