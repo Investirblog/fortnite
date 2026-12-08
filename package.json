@@ -1,0 +1,9 @@
+{
+  "name": "devine-la-boutique",
+  "private": true,
+  "type": "module",
+  "description": "Jeu de fans : devine quels skins reviennent dans la boutique Fortnite.",
+  "dependencies": {
+    "@netlify/blobs": "^8.2.0"
+  }
+}

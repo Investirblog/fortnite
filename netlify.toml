@@ -1,0 +1,7 @@
+# Le site est dans public/ ; la fonction du classement est dans netlify/functions/.
+[build]
+  publish = "public"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "22"

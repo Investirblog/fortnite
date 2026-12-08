@@ -8,7 +8,7 @@
 <meta name="description" content="Jeu de fans, gratuit et non officiel : devine quels skins reviennent dans la boutique cette semaine et gagne des pièces fictives.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Barlow+Semi+Condensed:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
-/* Disposition : état de la saison en haut, quatre onglets (Radar, Boutique, Mes paris, Saison),
+/* Disposition : état de la saison en haut, quatre onglets (Radar, Boutique, Mes paris, Classement),
    liste de skins à pronostiquer, fiche détail qui monte du bas avec la mise. Un seul univers visuel, sombre. */
 :root {
   --bg: #0C1128;
@@ -31,7 +31,7 @@
 body {
   background: var(--bg);
   color: var(--text);
-  font: 400 16px/1.45 var(--font-body);
+  font: 400 18px/1.5 var(--font-body);
   margin: 0;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
@@ -43,123 +43,142 @@ button { font: inherit; color: inherit; cursor: pointer; background: none; borde
 .wrap { max-width: 1000px; margin: 0 auto; padding-block: 20px 40px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
-.eyebrow { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.eyebrow { font-size: 14px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(26px, 7.5vw, 40px); line-height: 1.05; letter-spacing: .01em; text-wrap: balance; }
 .status { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .stat { background: var(--panel); padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.stat .lab { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-.stat .val { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 600; font-size: 17px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.stat .sub { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.stat .lab { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.stat .val { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 600; font-size: 20px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.stat .sub { font-family: var(--font-mono); font-size: 14px; color: var(--muted); }
 .coin { display: inline-block; width: .8em; height: .8em; border-radius: 50%; flex: none; background: radial-gradient(circle at 35% 35%, #FFE79A, var(--gold) 55%, #C98A00); }
 .up { color: var(--up); }
 .down { color: var(--down); }
 .gold { color: var(--gold); }
-.seasonline { font-size: 13px; color: var(--muted); }
+.seasonline { font-size: 16px; color: var(--muted); }
 
 .banner { background: var(--panel2); border-radius: 8px; padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; box-shadow: inset 0 0 0 1px var(--gold); font-size: 14px; }
 
 .tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 2px solid var(--line); }
-.tab { padding: 11px 2px; text-align: center; font-weight: 600; font-size: clamp(13px, 3.6vw, 15px); color: var(--muted); border-bottom: 3px solid transparent; margin-bottom: -2px; white-space: nowrap; }
+.tab { padding: 13px 2px; text-align: center; font-weight: 600; font-size: clamp(14px, 3.9vw, 17px); color: var(--muted); border-bottom: 3px solid transparent; margin-bottom: -2px; white-space: nowrap; }
 .tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--gold); }
 
 section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-h2 { font-family: var(--font-display); font-weight: 400; font-size: 17px; letter-spacing: .02em; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-h2 small { font-family: var(--font-body); font-size: 13px; color: var(--muted); letter-spacing: 0; }
+h2 { font-family: var(--font-display); font-weight: 400; font-size: 21px; letter-spacing: .02em; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+h2 small { font-family: var(--font-body); font-size: 16px; color: var(--muted); letter-spacing: 0; }
 .note { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
-.note .lab { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
+.note .lab { font-size: 14px; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
 .how { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; }
 .how summary { font-weight: 600; cursor: pointer; }
+.how .inner { margin-top: 10px; display: flex; flex-direction: column; gap: 10px; }
 .how ol { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; color: var(--muted); }
 .how b { color: var(--text); }
 .muted { color: var(--muted); }
 .empty { background: var(--panel); border: 1px dashed var(--line); border-radius: 8px; padding: 18px 16px; color: var(--muted); }
 
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip { padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; font-size: 14px; font-weight: 500; color: var(--muted); background: var(--panel); }
+.chip { padding: 9px 16px; border: 1px solid var(--line); border-radius: 999px; font-size: 17px; font-weight: 500; color: var(--muted); background: var(--panel); }
 .chip[aria-pressed="true"] { color: var(--bg); background: var(--text); border-color: var(--text); }
-.search { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; width: 100%; }
+.search { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 13px 14px; width: 100%; font-size: 18px; }
 .search::placeholder { color: var(--muted); }
 
 .art { position: relative; display: block; aspect-ratio: 1 / 1; overflow: hidden; background: var(--panel2); background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--rc) 55%, #0C1128), #0C1128 88%); }
 .art img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .art.noimg::after { content: attr(data-ini); position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-display); font-size: 18px; color: var(--rc); }
-.pill { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--rc); border: 1px solid var(--rc); border-radius: 3px; padding: 0 5px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; display: inline-block; }
-.tag { background: var(--gold); color: #1A1400; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 1px 6px; border-radius: 3px; white-space: nowrap; }
-.name { font-weight: 700; font-size: 16px; line-height: 1.2; overflow-wrap: anywhere; }
-.hint { font-size: 13px; color: var(--muted); }
+.pill { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--rc); border: 1px solid var(--rc); border-radius: 3px; padding: 0 5px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; display: inline-block; }
+.tag { background: var(--gold); color: #1A1400; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 1px 6px; border-radius: 3px; white-space: nowrap; }
+.name { font-weight: 700; font-size: 19px; line-height: 1.2; overflow-wrap: anywhere; }
+.hint { font-size: 16px; color: var(--muted); }
 .warn { color: var(--gold); }
 
 .list { display: flex; flex-direction: column; gap: 8px; }
-.row { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 12px; align-items: center; background: var(--panel); border-radius: 6px; padding: 8px 12px 8px 8px; box-shadow: inset 0 0 0 1px var(--line); width: 100%; }
+.row { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; gap: 14px; align-items: center; background: var(--panel); border-radius: 8px; padding: 10px 14px 10px 10px; box-shadow: inset 0 0 0 1px var(--line); width: 100%; }
 button.row:hover { box-shadow: inset 0 0 0 1px var(--rc, var(--line)); }
-.row .art { width: 52px; border-radius: 4px; }
+.row .art { width: 84px; border-radius: 6px; }
 .row .mid { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.row.bet { grid-template-columns: 52px minmax(0, 1fr); align-items: start; }
+.row.bet { grid-template-columns: 68px minmax(0, 1fr); align-items: start; }
+.row.bet .art { width: 68px; }
 .row.bet .art { margin-top: 2px; }
 .betline { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
 .betline .tag, .betline .res { flex: none; margin-top: 2px; }
 .row .end { text-align: right; display: flex; flex-direction: column; gap: 2px; align-items: flex-end; }
 .bar { display: block; height: 8px; border-radius: 4px; background: var(--panel2); overflow: hidden; }
 .bar > span { display: block; height: 100%; border-radius: 4px; background: var(--blue); }
-.pct { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 600; font-size: 20px; }
-.gain { font-family: var(--font-mono); font-size: 13px; color: var(--gold); white-space: nowrap; }
+.pct { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 600; font-size: 28px; }
+.gain { font-family: var(--font-mono); font-size: 16px; color: var(--gold); white-space: nowrap; }
 .more { align-self: center; }
 
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 .card { display: flex; flex-direction: column; background: var(--panel); border-radius: 6px; overflow: hidden; min-width: 0; box-shadow: inset 0 0 0 1px var(--line); }
 .card .art { width: 100%; }
 .card .art.noimg::after { font-size: 28px; }
 .cbody { display: flex; flex-direction: column; gap: 6px; padding: 10px; min-width: 0; border-top: 3px solid var(--rc); }
-.price { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 600; font-size: 15px; display: inline-flex; align-items: center; gap: 6px; }
+.price { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 600; font-size: 17px; display: inline-flex; align-items: center; gap: 6px; }
 
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .tile { background: var(--panel); border-radius: 8px; padding: 10px 12px; box-shadow: inset 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 2px; }
-.tile .lab { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-.tile .val { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 600; font-size: 19px; }
-.res { font-family: var(--font-mono); font-size: 13px; font-weight: 700; white-space: nowrap; }
-.rel { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tile .lab { font-size: 14px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.tile .val { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 600; font-size: 23px; }
+.res { font-family: var(--font-mono); font-size: 17px; font-weight: 700; white-space: nowrap; }
+.rel { width: 100%; border-collapse: collapse; font-size: 17px; }
 .rel th, .rel td { text-align: right; padding: 6px 4px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 .rel th:first-child, .rel td:first-child { text-align: left; }
-.rel th { font-weight: 500; color: var(--muted); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+.rel th { font-weight: 500; color: var(--muted); font-size: 14px; letter-spacing: .04em; text-transform: uppercase; }
 .tablewrap { overflow-x: auto; }
-.diag { margin: 8px 0 0; font: 12px/1.5 var(--font-mono); color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+.board { display: flex; flex-direction: column; gap: 8px; }
+.prow { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; background: var(--panel); border-radius: 8px; padding: 12px 14px; box-shadow: inset 0 0 0 1px var(--line); }
+.prow .mid { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.prow .name { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; overflow-wrap: anywhere; }
+.prow.me { box-shadow: inset 0 0 0 2px var(--gold); }
+.prow .score { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 600; font-size: 20px; display: flex; flex-direction: column; align-items: flex-end; }
+.prow .score small { font-size: 14px; font-weight: 400; color: var(--muted); }
+.rank { font-family: var(--font-display); font-size: 22px; text-align: center; color: var(--muted); }
+.rank.r1 { color: var(--gold); }
+.rank.r2 { color: #C9D2EE; }
+.rank.r3 { color: #E39A5B; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: 16px; color: var(--muted); }
+.field input { font: inherit; font-size: 18px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 13px 14px; width: 100%; }
+.joinform { display: flex; flex-direction: column; gap: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px; }
+.msg { color: var(--down); font-size: 16px; }
+.champ { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 8px 2px; border-bottom: 1px solid var(--line); font-size: 17px; }
+.diag { margin: 8px 0 0; font: 14px/1.5 var(--font-mono); color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
 
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 16px; border-radius: 6px; font-weight: 700; font-size: 16px; background: var(--panel2); box-shadow: inset 0 0 0 1px var(--line); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 18px; border-radius: 8px; font-weight: 700; font-size: 18px; background: var(--panel2); box-shadow: inset 0 0 0 1px var(--line); }
 .btn.buy { background: var(--blue); color: #fff; box-shadow: none; }
 .btn[disabled] { opacity: .4; cursor: not-allowed; }
 .btns { display: flex; flex-wrap: wrap; gap: 10px; }
 
 .sheet { position: fixed; inset: 0; z-index: 20; background: rgba(5, 8, 22, .72); display: flex; align-items: flex-end; justify-content: center; padding-top: env(safe-area-inset-top, 0px); }
 .panel { width: min(560px, 100%); max-height: calc(100% - 12px); overflow-y: auto; background: var(--panel); border-radius: 14px 14px 0 0; padding: 16px max(16px, env(safe-area-inset-left, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 14px; box-shadow: inset 0 3px 0 var(--rc); }
-.sh-head { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
-.sh-head .art { width: 64px; border-radius: 6px; }
-.sh-head h2 { font-size: 19px; line-height: 1.15; display: block; overflow-wrap: anywhere; }
+.sh-head { display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.sh-head .art { width: 104px; border-radius: 8px; }
+.sh-head h2 { font-size: 24px; line-height: 1.15; display: block; overflow-wrap: anywhere; }
 .sh-head .meta { margin-top: 6px; }
-.x { width: 40px; height: 40px; border-radius: 50%; background: var(--panel2); font-size: 18px; text-align: center; line-height: 40px; }
+.x { width: 44px; height: 44px; border-radius: 50%; background: var(--panel2); font-size: 20px; text-align: center; line-height: 44px; }
 .bigchance { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
-.bigchance .pct { font-family: var(--font-display); font-weight: 400; font-size: 34px; }
+.bigchance .pct { font-family: var(--font-display); font-weight: 400; font-size: 42px; }
 .timeline { width: 100%; height: auto; display: block; }
-.ax { fill: var(--muted); font: 11px var(--font-mono); }
-.legend { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ax { fill: var(--muted); font: 12px var(--font-mono); }
+.legend { font-size: 16px; color: var(--muted); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--gold); }
 .swatch { display: inline-block; width: 14px; height: 9px; background: var(--gold); opacity: .35; }
 .box { background: var(--bg); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; box-shadow: inset 0 0 0 1px var(--line); }
-.facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; font-size: 14px; }
+.facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; font-size: 17px; }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
 .stepper { display: inline-flex; align-items: center; gap: 4px; }
-.stepper button { width: 40px; height: 40px; border-radius: 6px; background: var(--panel2); font-size: 20px; text-align: center; line-height: 40px; box-shadow: inset 0 0 0 1px var(--line); }
-.stepper output { min-width: 56px; text-align: center; font-family: var(--font-mono); font-weight: 600; font-size: 18px; }
+.stepper button { width: 48px; height: 48px; border-radius: 8px; background: var(--panel2); font-size: 22px; text-align: center; line-height: 48px; box-shadow: inset 0 0 0 1px var(--line); }
+.stepper output { min-width: 64px; text-align: center; font-family: var(--font-mono); font-weight: 600; font-size: 22px; }
 .trade { display: flex; flex-direction: column; gap: 10px; }
 .trade .line { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 
 .center { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding-block: 28px; }
 .spin { width: 36px; height: 36px; border-radius: 50%; border: 4px solid var(--line); border-top-color: var(--gold); animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-.err { color: var(--down); font-family: var(--font-mono); font-size: 13px; overflow-wrap: anywhere; background: var(--bg); border-radius: 6px; padding: 10px 12px; box-shadow: inset 0 0 0 1px var(--line); width: 100%; }
+.err { color: var(--down); font-family: var(--font-mono); font-size: 15px; overflow-wrap: anywhere; background: var(--bg); border-radius: 6px; padding: 10px 12px; box-shadow: inset 0 0 0 1px var(--line); width: 100%; }
 
 .toast { position: fixed; left: 50%; transform: translateX(-50%); top: calc(12px + env(safe-area-inset-top, 0px)); z-index: 30; background: var(--text); color: var(--bg); font-weight: 600; padding: 9px 16px; border-radius: 6px; max-width: calc(100% - 32px); text-align: center; box-shadow: 0 6px 20px rgba(0, 0, 0, .45); }
-footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+footer { font-size: 15px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 6px; }
 
 @media (min-width: 700px) {
   .sheet { align-items: center; }
@@ -182,7 +201,7 @@ footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line)
   <nav class="tabs" role="tablist" aria-label="Sections" id="tabs" hidden></nav>
   <main id="view"></main>
   <footer>
-    <p>Site de fans, gratuit et non officiel. Les pièces sont fictives : aucun argent réel n'est en jeu, et rien n'est envoyé à un serveur. Les skins, leurs images et leur historique de boutique viennent de Fortnite-API.com.</p>
+    <p>Site de fans, gratuit et non officiel. Les pièces sont fictives : aucun argent réel n'est en jeu. Ta partie reste dans ton navigateur ; si tu rejoins un classement, seuls le nom du groupe, ton pseudo et ton score sont envoyés. Les skins, leurs images et leur historique de boutique viennent de Fortnite-API.com.</p>
     <p>Portions of the materials used are trademarks and/or copyrighted works of Epic Games, Inc. All rights reserved by Epic. This material is not official and is not endorsed by Epic.</p>
   </footer>
 </div>
@@ -696,8 +715,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Data;
 <script>
 (function () {
   'use strict';
-  var KD = 'dlb-data-v2', KP = 'dlb-player-v1';
-  var TABS = [['radar', 'Radar'], ['boutique', 'Boutique'], ['paris', 'Mes paris'], ['saison', 'Saison']];
+  var KD = 'dlb-data-v2', KP = 'dlb-player-v1', KM = 'dlb-me-v1', API_BOARD = '/api/board';
+  var TABS = [['radar', 'Radar'], ['boutique', 'Boutique'], ['paris', 'Mes paris'], ['classement', 'Classement']];
   var nf = new Intl.NumberFormat('fr-FR');
   var dfShort = new Intl.DateTimeFormat('fr-BE', { day: 'numeric', month: 'long', timeZone: 'UTC' });
   var dfLong = new Intl.DateTimeFormat('fr-BE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -721,7 +740,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Data;
 
   var data = null, player = null, U = [], phase = 'loading', loadMsg = 'Chargement…', errInfo = '';
   var refreshing = false, refreshMsg = '', lastTry = 0;
-  var ui = { tab: 'radar', q: '', filter: 'tous', sort: 'probable', limit: PAGE, sheet: null, stake: 50 };
+  var ui = { tab: 'radar', q: '', filter: 'tous', sort: 'probable', limit: PAGE, sheet: null, stake: 50, leaveAsk: false, invited: false };
+  var me = null;   // { group, pseudo, token, pushed } : le joueur dans son groupe d'amis (jeton secret généré ici)
+  var board = { busy: false, again: false, leaving: false, data: null, err: '', t: 0 };
+  var joinForm = { group: '', pseudo: '', busy: false, err: '' };
 
   /* ---------- sauvegarde dans le navigateur ---------- */
   function readJSON(k) { try { var raw = localStorage.getItem(k); return raw ? JSON.parse(raw) : null; } catch (e) { return null; } }
@@ -772,8 +794,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Data;
       saveData(); savePlayer();
       derive();
       phase = 'play';
-      ui.tab = 'radar'; ui.sheet = null;
+      ui.tab = ui.invited ? 'classement' : 'radar'; ui.sheet = null;
       renderAll();
+      syncBoard();
     }).catch(function (e) {
       phase = 'error';
       errInfo = String(e && e.message ? e.message : e);
@@ -800,6 +823,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Data;
       derive();
       renderAll();
       toast('Nouvelle boutique du ' + dShort(res.ref));
+      syncBoard();
     }).catch(function (e) {
       refreshing = false;
       refreshMsg = 'Mise à jour impossible : ' + String(e && e.message ? e.message : e);
@@ -957,29 +981,197 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Data;
     return h + '</section>';
   }
 
-  function viewSaison() {
+  /* ---------- classement entre amis ---------- */
+  function normGroupC(v) {
+    var g = norm(String(v || '').trim()).replace(/\s+/g, '-');
+    return /^[a-z0-9_-]{3,24}$/.test(g) ? g : null;
+  }
+  function cleanPseudoC(v) {
+    var q = String(v || '').trim().replace(/\s+/g, ' ');
+    return /^[\p{L}\p{N}_ -]{3,16}$/u.test(q) ? q : null;
+  }
+  function loadMe() {
+    var m = readJSON(KM);
+    return m && typeof m.group === 'string' && typeof m.pseudo === 'string' && typeof m.token === 'string' &&
+      /^[A-Za-z0-9_-]{20,80}$/.test(m.token) && normGroupC(m.group) && cleanPseudoC(m.pseudo) ? m : null;
+  }
+  function saveMe() {
+    if (me) writeJSON(KM, me);
+    else { try { localStorage.removeItem(KM); } catch (e) { /* stockage indisponible */ } }
+  }
+  function newToken() {
+    var abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', a = new Uint8Array(32), out = '', i;
+    try { crypto.getRandomValues(a); } catch (e) { for (i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 256); }
+    for (i = 0; i < a.length; i++) out += abc.charAt(a[i] & 63);
+    return out;
+  }
+  /* appelle le serveur ; ne rejette jamais : renvoie toujours un objet { ok, ... } */
+  function boardCall(method, query, body) {
+    var ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 12000);
+    var opt = { method: method, cache: 'no-store' };
+    if (ctl) opt.signal = ctl.signal;
+    if (body) { opt.headers = { 'content-type': 'application/json' }; opt.body = JSON.stringify(body); }
+    return fetch(API_BOARD + (query ? '?' + query : ''), opt).then(function (r) {
+      return r.json().then(function (j) { return j && typeof j === 'object' ? j : null; }, function () { return null; });
+    }).then(function (j) {
+      clearTimeout(timer);
+      return j || { ok: false, error: 'serveur', message: 'Le classement n\'est pas disponible pour l\'instant.' };
+    }, function () {
+      clearTimeout(timer);
+      return { ok: false, error: 'reseau', message: 'Pas de connexion au classement. Réessaie dans un instant.' };
+    });
+  }
+  function boardMsg(j) {
+    if (j.error === 'saison') return 'Mets d\'abord la boutique à jour, puis réessaie.';
+    if (j.error === 'pseudo_pris' && me) return 'Ce pseudo appartient à quelqu\'un d\'autre dans ce groupe. Quitte le groupe puis rejoins-le avec un autre pseudo.';
+    return j.message || 'Le classement n\'est pas disponible pour l\'instant.';
+  }
+  function scoreBody(base, season, score, won, lost) {
+    return Object.assign({}, base, { season: season, score: Math.max(0, Math.round(score)), won: Math.max(0, Math.round(won)), lost: Math.max(0, Math.round(lost)) });
+  }
+  /* envoie ma saison (et ma dernière saison terminée, une seule fois) puis reçoit le classement */
+  function syncBoard() {
+    if (!me || phase !== 'play') return Promise.resolve();
+    if (board.busy) { board.again = true; return Promise.resolve(); }
+    board.busy = true; board.err = '';
+    if (!board.data && ui.tab === 'classement') renderView();
+    var base = { action: 'sync', group: me.group, pseudo: me.pseudo, token: me.token };
+    var past = player.seasons[0], first = Promise.resolve();
+    if (past && me.pushed !== past.id) {
+      first = boardCall('POST', '', scoreBody(base, past.id, past.score, past.won, past.lost)).then(function (j) {
+        if (j.ok || j.error === 'saison' || j.error === 'score') { me.pushed = past.id; saveMe(); }
+      });
+    }
+    return first.then(function () {
+      return boardCall('POST', '', scoreBody(base, player.season.id, Game.score(player), player.season.won, player.season.lost));
+    }).then(function (j) {
+      board.busy = false;
+      if (j.ok && Array.isArray(j.players)) { board.data = j; board.err = ''; board.t = Date.now(); }
+      else board.err = boardMsg(j);
+      if (board.again) { board.again = false; return syncBoard(); }
+      renderStatus();
+      if (ui.tab === 'classement' && phase === 'play') renderView();
+    });
+  }
+  function doJoin() {
+    if (joinForm.busy || me) return;
+    var g = normGroupC(joinForm.group), q = cleanPseudoC(joinForm.pseudo);
+    if (!g) { joinForm.err = 'Le nom du groupe doit faire 3 à 24 caractères : lettres, chiffres, tiret.'; renderView(); return; }
+    if (!q) { joinForm.err = 'Le pseudo doit faire 3 à 16 caractères : lettres, chiffres, espace, tiret ou _.'; renderView(); return; }
+    joinForm.busy = true; joinForm.err = ''; renderView();
+    var cand = { group: g, pseudo: q, token: newToken(), pushed: '' };
+    boardCall('POST', '', scoreBody({ action: 'sync', group: g, pseudo: q, token: cand.token }, player.season.id, Game.score(player), player.season.won, player.season.lost)).then(function (j) {
+      joinForm.busy = false;
+      if (j.ok && Array.isArray(j.players)) {
+        me = cand; me.group = g; me.pseudo = j.pseudo || q; saveMe();
+        board.data = j; board.err = ''; board.t = Date.now(); joinForm.err = ''; ui.leaveAsk = false;
+        toast('Tu as rejoint le groupe ' + g);
+        renderStatus(); renderView();
+        if (player.seasons.length) syncBoard();
+      } else {
+        joinForm.err = boardMsg(j);
+        renderView();
+      }
+    });
+  }
+  function doLeave() {
+    if (!me || board.leaving) return;
+    board.leaving = true; renderView();
+    boardCall('POST', '', { action: 'leave', group: me.group, pseudo: me.pseudo, token: me.token }).then(function (j) {
+      board.leaving = false; ui.leaveAsk = false;
+      if (j.error === 'reseau') { board.err = j.message; renderView(); return; }
+      me = null; saveMe(); board.data = null; board.err = ''; joinForm.pseudo = ''; joinForm.err = '';
+      renderStatus(); renderView(); toast('Tu as quitté le groupe');
+    });
+  }
+  function doInvite() {
+    if (!me) return;
+    var url = location.origin + location.pathname + '?groupe=' + encodeURIComponent(me.group);
+    var text = 'Viens jouer à Devine la Boutique (pronostics sur la vraie boutique Fortnite, avec des pièces fictives). Groupe : ' + me.group;
+    if (navigator.share) {
+      navigator.share({ title: 'Devine la Boutique', text: text, url: url }).catch(function () { /* annulé */ });
+      return;
+    }
+    var full = text + '\n' + url;
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(full).then(function () { toast('Invitation copiée'); }, function () { toast('Lien : ' + url); });
+    else toast('Lien : ' + url);
+  }
+  function myRank() {
+    if (!me || !board.data || board.data.season !== player.season.id) return null;
+    var ps = board.data.players, k = -1;
+    ps.forEach(function (r, i) { if (r.pseudo === me.pseudo) k = i; });
+    return k < 0 ? null : { rank: 1 + ps.filter(function (r) { return r.score > ps[k].score; }).length, n: ps.length };
+  }
+  function prowHtml(r, rank) {
+    var tot = r.won + r.lost, g = Math.round((r.score / Game.START - 1) * 1000) / 10, mine = me && r.pseudo === me.pseudo;
+    return '<div class="prow' + (mine ? ' me' : '') + '"><span class="rank r' + rank + '">' + rank + '</span>' +
+      '<span class="mid"><span class="name">' + esc(r.pseudo) + (mine ? ' <span class="pill">toi</span>' : '') + '</span>' +
+      '<span class="hint">' + (tot ? r.won + ' pari' + (r.won > 1 ? 's' : '') + ' gagné' + (r.won > 1 ? 's' : '') + ' sur ' + tot : 'aucun pari terminé') + '</span></span>' +
+      '<span class="score">' + fmt(r.score) + '<small>' + (g > 0 ? '+' : g < 0 ? '−' : '') + Math.abs(g).toFixed(1).replace('.', ',') + ' %</small></span></div>';
+  }
+  function joinHtml() {
+    return '<p class="hint">Compare ton score avec ceux de tes amis. Tout le monde tape le même nom de groupe, et chacun choisit un pseudo (pas ton vrai nom).</p>' +
+      '<form class="joinform" id="joinform" novalidate>' +
+      '<div class="field"><label for="jg">Nom du groupe</label><input id="jg" data-f="group" type="text" maxlength="24" placeholder="ex. les-potes-de-fortnite" autocomplete="off" autocapitalize="none" spellcheck="false" value="' + esc(joinForm.group) + '"></div>' +
+      '<div class="field"><label for="jp">Ton pseudo</label><input id="jp" data-f="pseudo" type="text" maxlength="16" placeholder="ex. LamaVolant" autocomplete="off" autocapitalize="none" spellcheck="false" value="' + esc(joinForm.pseudo) + '"></div>' +
+      (joinForm.err ? '<p class="msg" role="alert">' + esc(joinForm.err) + '</p>' : '') +
+      '<div class="btns"><button class="btn buy" type="submit"' + (joinForm.busy ? ' disabled' : '') + '>' + (joinForm.busy ? 'Connexion…' : 'Rejoindre le groupe') + '</button></div>' +
+      '<p class="hint">Choisis un nom de groupe que seuls tes amis connaissent : toute personne qui le tape peut voir le classement. Seuls le nom du groupe, ton pseudo et ton score sont envoyés ; ta partie reste dans ce navigateur.</p></form>';
+  }
+  function groupHtml() {
+    var d = board.data, h = '';
+    if (d && d.players.length) {
+      h += '<div class="board">' + d.players.map(function (r) {
+        return prowHtml(r, 1 + d.players.filter(function (o) { return o.score > r.score; }).length);
+      }).join('') + '</div>';
+    } else if (board.busy) {
+      h += '<p class="empty">Chargement du classement…</p>';
+    } else if (!board.err) {
+      h += '<p class="empty">Personne n\'a encore de score dans ce groupe ce mois-ci.</p>';
+    }
+    if (board.err) h += '<p class="msg" role="alert">' + esc(board.err) + '</p>';
+    h += '<div class="btns"><button class="btn" type="button" data-act="bsync"' + (board.busy ? ' disabled' : '') + '>' + (board.busy ? 'Mise à jour…' : 'Actualiser') + '</button>' +
+      '<button class="btn" type="button" data-act="invite">Inviter des amis</button></div>';
+    if (d && d.champions && d.champions.length) {
+      h += '<h2>Vainqueurs des saisons passées</h2><div>' + d.champions.map(function (c) {
+        return '<div class="champ"><span>' + esc(dfMonth.format(seasonDate(c.season))) + '</span><span><b>' + esc(c.pseudo) + '</b> · ' + fmt(c.score) + ' pièces</span></div>';
+      }).join('') + '</div>';
+    }
+    h += '<p class="hint">Les scores sont envoyés quand tu ouvres cet onglet et à chaque nouvelle boutique. Le classement repart à zéro chaque mois.</p>';
+    if (ui.leaveAsk) {
+      h += '<div class="note"><span class="lab">Quitter le groupe</span><p>Ton pseudo « ' + esc(me.pseudo) + ' » sera retiré du groupe « ' + esc(me.group) + ' ». Ta partie reste ici.</p>' +
+        '<div class="btns"><button class="btn buy" type="button" data-act="leave2"' + (board.leaving ? ' disabled' : '') + '>' + (board.leaving ? 'Un instant…' : 'Oui, quitter') + '</button><button class="btn" type="button" data-act="leaveno">Annuler</button></div></div>';
+    } else {
+      h += '<div class="btns"><button class="btn" type="button" data-act="leave">Quitter le groupe</button></div>';
+    }
+    return h;
+  }
+
+  function viewClassement() {
     var p = player, sc = Game.score(p), total = p.season.won + p.season.lost;
     var left = Math.max(0, Game.seasonEnd(p.season.id) - data.ref);
-    var h = '<section><h2>Saison de ' + esc(seasonName(p.season.id)) + ' <small>encore ' + left + ' jour' + (left > 1 ? 's' : '') + '</small></h2>';
+    var h = '<section><h2>' + (me ? 'Groupe « ' + esc(me.group) + ' »' : 'Classement entre amis') + ' <small>' + (me && board.data ? board.data.players.length + ' joueur' + (board.data.players.length > 1 ? 's' : '') : '') + '</small></h2>';
+    h += me ? groupHtml() : joinHtml();
+
+    h += '<h2>Ma saison de ' + esc(seasonName(p.season.id)) + ' <small>encore ' + left + ' jour' + (left > 1 ? 's' : '') + '</small></h2>';
     h += '<div class="tiles">' +
       '<div class="tile"><span class="lab">Pièces</span><span class="val">' + fmt(p.season.cash) + '</span></div>' +
       '<div class="tile"><span class="lab">En jeu</span><span class="val">' + fmt(Game.openStake(p)) + '</span></div>' +
       '<div class="tile"><span class="lab">Score</span><span class="val">' + fmt(sc) + '</span></div>' +
       '<div class="tile"><span class="lab">Paris gagnés</span><span class="val">' + (total ? p.season.won + ' / ' + total : '—') + '</span></div></div>';
     h += '<div class="note"><span class="lab">Comment ça marche</span><p>Chaque mois, une nouvelle saison commence avec ' + fmt(Game.START) + ' pièces. Ton score est ton total de pièces, mises en cours comprises. À la fin du mois, il est enregistré, et les paris encore en cours sont remboursés.</p></div>';
-    h += '<div class="note"><span class="lab">Classement entre amis</span><p>Pas encore disponible : il faudra un petit serveur pour comparer les scores. Pour l\'instant, ta partie reste dans ce navigateur et ne s\'efface pas d\'un jour à l\'autre.</p></div>';
     h += '<h2>Saisons passées</h2>';
     h += p.seasons.length ? '<div class="list">' + p.seasons.map(function (s) {
-      return '<div class="logrow row" style="grid-template-columns:minmax(0,1fr) auto;padding:10px 12px"><span class="name">' + esc(dfMonth.format(seasonDate(s.id))) + '</span><span class="mono">' + fmt(s.score) + ' pièces · ' + s.won + ' / ' + (s.won + s.lost) + '</span></div>';
+      return '<div class="logrow row" style="grid-template-columns:minmax(0,1fr) auto;padding:12px 14px"><span class="name">' + esc(dfMonth.format(seasonDate(s.id))) + '</span><span class="mono">' + fmt(s.score) + ' pièces · ' + s.won + ' / ' + (s.won + s.lost) + '</span></div>';
     }).join('') + '</div>' : '<p class="empty">Ta première saison n\'est pas terminée.</p>';
 
-    h += '<h2>Le Radar a-t-il raison ? <small>test sur le passé réel</small></h2>';
-    var c = data.cal;
-    h += '<p class="hint">La chance de retour d\'un skin vient de son historique réel : à quel rythme il est passé en boutique ces 3, 12 et 24 derniers mois, depuis combien de temps il est absent, s\'il était là à la même période les années précédentes, et sa rareté.</p>';
+    var c = data.cal, r = '';
+    r += '<p class="hint">La chance de retour d\'un skin vient de son historique réel : à quel rythme il est passé en boutique ces 3, 12 et 24 derniers mois, depuis combien de temps il est absent, s\'il était là à la même période les années précédentes, et sa rareté.</p>';
     if (!c.fit || !c.bins.length) {
-      h += '<p class="empty">Il n\'y a pas assez de données pour régler le Radar : il se contente du rythme de passage sur 12 mois.</p>';
+      r += '<p class="empty">Il n\'y a pas assez de données pour régler le Radar : il se contente du rythme de passage sur 12 mois.</p>';
     } else {
-      h += '<p class="hint">Le site a rejoué ' + fmt(c.n) + ' situations passées : ce que le Radar aurait annoncé, et ce qui s\'est vraiment passé dans les 7 jours qui ont suivi. ' +
+      r += '<p class="hint">Le site a rejoué ' + fmt(c.n) + ' situations passées : ce que le Radar aurait annoncé, et ce qui s\'est vraiment passé dans les 7 jours qui ont suivi. ' +
         (c.oos ? 'Il s\'est entraîné sur le passé ancien, puis a été testé sur les 6 derniers mois (' + fmt(c.nTest) + ' situations) : le tableau montre ce test.' : 'Le tableau montre le réglage sur les données passées.') + '</p>' +
         '<div class="tablewrap"><table class="rel"><thead><tr><th>Le Radar annonce</th><th>Arrivé en vrai</th><th>Situations</th></tr></thead><tbody>' +
         c.bins.map(function (b) { return '<tr><td>' + pctText(b.pred) + '</td><td>' + pctText(b.real) + '</td><td>' + fmt(b.n) + '</td></tr>'; }).join('') + '</tbody></table></div>';
@@ -990,8 +1182,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Data;
         'chances : min ' + pc(d.q[0]) + ' · 10 % ' + pc(d.q[1]) + ' · médiane ' + pc(d.q[2]) + ' · 90 % ' + pc(d.q[3]) + ' · max ' + pc(d.q[4]) + ' · ≥ 10 % : ' + d.over10 + ' skins'];
       if (d.llModel !== null) lines.push('erreur du test : ' + d.llModel.toFixed(4) + ' (sans rien savoir : ' + d.llBase.toFixed(4) + ', plus bas = mieux)');
       d.coefs.forEach(function (k) { if (Math.abs(k[1]) >= 0.05) lines.push((k[1] > 0 ? '+' : '') + k[1].toFixed(2).replace('.', ',') + '  ' + k[0]); });
-      h += '<details class="how"><summary>Détails du calcul</summary><pre class="diag">' + esc(lines.join('\n')) + '</pre></details>';
+      r += '<details class="how"><summary>Détails du calcul</summary><pre class="diag">' + esc(lines.join('\n')) + '</pre></details>';
     }
+    h += '<details class="how"><summary>Le Radar a-t-il raison ? Test sur le passé réel</summary><div class="inner">' + r + '</div></details>';
     return h + '</section>';
   }
 
@@ -1056,7 +1249,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Data;
       '<div class="stat"><span class="lab">Score</span><span class="val">' + fmt(sc) + '</span><span class="sub ' + (r > 0 ? 'up' : r < 0 ? 'down' : '') + '">' + (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(1).replace('.', ',') + ' %</span></div>';
     var left = Math.max(0, Game.seasonEnd(player.season.id) - data.ref);
     var line = $('#seasonline');
-    line.textContent = 'Saison de ' + seasonName(player.season.id) + ' · encore ' + left + ' jour' + (left > 1 ? 's' : '') + ' · boutique du ' + dShort(data.ref);
+    var rk = myRank();
+    line.textContent = 'Saison de ' + seasonName(player.season.id) + ' · encore ' + left + ' jour' + (left > 1 ? 's' : '') + ' · boutique du ' + dShort(data.ref) +
+      (rk ? ' · ' + rk.rank + (rk.rank === 1 ? 'er' : 'e') + ' sur ' + rk.n + ' dans ton groupe' : '');
   }
   function renderBanner() {
     var b = $('#banner');
@@ -1082,7 +1277,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Data;
       '<div class="btns"><button class="btn buy" type="button" data-act="retry">Réessayer</button></div></div>';
   }
   function renderView() {
-    var f = { radar: viewRadar, boutique: viewBoutique, paris: viewParis, saison: viewSaison }[ui.tab];
+    var f = { radar: viewRadar, boutique: viewBoutique, paris: viewParis, classement: viewClassement }[ui.tab];
     $('#view').innerHTML = f();
   }
   function renderAll() {
@@ -1131,13 +1326,18 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Data;
       else if (act === 'more') { ui.limit += PAGE; $('#rlist').innerHTML = radarListHtml(); }
       else if (act === 'retry') firstLoad();
       else if (act === 'refresh') { lastTry = 0; doRefresh(); }
+      else if (act === 'bsync') syncBoard();
+      else if (act === 'invite') doInvite();
+      else if (act === 'leave') { ui.leaveAsk = true; renderView(); }
+      else if (act === 'leaveno') { ui.leaveAsk = false; renderView(); }
+      else if (act === 'leave2') doLeave();
       return;
     }
     if (phase !== 'play') return;
     var stk = t.getAttribute('data-stake');
     if (stk) { ui.stake = stk === 'max' ? Math.max(Game.MIN_STAKE, Game.maxStake(player)) : +stk; renderSheet(); return; }
     var tab = t.getAttribute('data-tab');
-    if (tab) { location.hash = tab; ui.tab = tab; renderTabs(); renderView(); return; }
+    if (tab) { location.hash = tab; ui.tab = tab; renderTabs(); renderView(); if (tab === 'classement' && me && Date.now() - board.t > 30000) syncBoard(); return; }
     var f = t.getAttribute('data-filter');
     if (f) { ui.filter = f; ui.limit = PAGE; renderView(); return; }
     var so = t.getAttribute('data-sort');
@@ -1151,17 +1351,28 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Data;
       var l = $('#rlist');
       if (l) l.innerHTML = radarListHtml();
     }
+    var f = e.target.getAttribute && e.target.getAttribute('data-f');
+    if (f === 'group' || f === 'pseudo') joinForm[f] = e.target.value;
+  });
+  document.addEventListener('submit', function (e) {
+    if (e.target.id === 'joinform') { e.preventDefault(); doJoin(); }
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && ui.sheet !== null) closeSheet(); });
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') maybeRefresh(); });
+  function tabOf(h) { h = h === 'saison' ? 'classement' : h; return TABS.some(function (t) { return t[0] === h; }) ? h : null; }
   window.addEventListener('hashchange', function () {
-    var h = location.hash.slice(1);
-    if (phase === 'play' && TABS.some(function (t) { return t[0] === h; }) && h !== ui.tab) { ui.tab = h; renderTabs(); renderView(); }
+    var t = tabOf(location.hash.slice(1));
+    if (phase === 'play' && t && t !== ui.tab) { ui.tab = t; renderTabs(); renderView(); if (t === 'classement' && me && Date.now() - board.t > 30000) syncBoard(); }
   });
   (function () {
-    var h = location.hash.slice(1);
-    if (TABS.some(function (t) { return t[0] === h; })) ui.tab = h;
+    var t = tabOf(location.hash.slice(1));
+    if (t) ui.tab = t;
+    try {   // lien d'invitation : ?groupe=nom-du-groupe
+      var g = new URLSearchParams(location.search).get('groupe');
+      if (g) { joinForm.group = String(g).slice(0, 24); ui.invited = true; if (!t) ui.tab = 'classement'; }
+    } catch (e) { /* ignoré */ }
   })();
+  me = loadMe();
 
   data = loadData();
   player = loadPlayer();
@@ -1170,6 +1381,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Data;
     derive();
     renderAll();
     maybeRefresh();
+    syncBoard();
   } else {
     data = null;
     firstLoad();
